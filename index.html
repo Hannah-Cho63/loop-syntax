@@ -1,0 +1,3299 @@
+<!DOCTYPE html>
+<html lang="en" class="fonts-loading">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Loop Syntax</title>
+
+  <link rel="preload" href="./fonts/Interface-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/Interface-Medium.woff2" as="font" type="font/woff2" crossorigin>
+
+  <style>
+   @font-face {
+  font-family: "PPModelMono";
+  src: url("PPModelMono-Light.otf") format("opentype");
+  font-weight: 00;
+  font-style: normal;
+}
+
+    @font-face {
+      font-family: "PPModelMono";
+       src: url("PPModelMono-Light.otf") format("opentype");
+      font-weight: 500;
+      font-style: normal;
+      font-display: block;
+    }
+
+    :root {
+      --app-bg: #ffffff;
+
+      --panel-text: #ffffff;
+      --panel-muted: rgba(255,255,255,0.72);
+      --panel-line: rgba(255,255,255,0.58);
+      --panel-line-strong: rgba(255,255,255,0.76);
+      --panel-chip-bg: rgba(255,255,255,0.14);
+
+      --sidebar-x: 44px;
+      --sidebar-y: 36px;
+      --sidebar-w: 266px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --history-w: 330px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--app-bg);
+      color: #111;
+      font-family: "PPModelMono", Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: geometricPrecision;
+      transition: background-color 220ms ease;
+    }
+
+    body {
+      opacity: 0;
+    }
+
+    html.fonts-ready body,
+    html.fonts-fallback body {
+      opacity: 1;
+    }
+
+    .app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: var(--app-bg);
+      overflow: hidden;
+      transition: background-color 220ms ease;
+    }
+
+    .sidebar {
+      position: absolute;
+      left: var(--sidebar-x);
+      top: var(--sidebar-y);
+      width: var(--sidebar-w);
+      height: calc(100vh - (var(--sidebar-y) * 2));
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+      mix-blend-mode: difference;
+      color: var(--panel-text);
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .sidebar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Spacer uses flex-grow to push bottom items down */
+    .spacer {
+      flex: 1 0 4px;
+    }
+
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: var(--panel-line-strong);
+      flex-shrink: 0;
+    }
+
+    .header-block {
+      padding: 8px 0 28px 0;
+      flex-shrink: 0;
+      overflow: visible;
+    }
+
+    .brand {
+      font-size: 40px;
+      line-height: 1.15;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-weight: 500;
+      white-space: nowrap;
+      color: var(--panel-text);
+      display: inline-block;
+      transform-origin: left top;
+    }
+
+    .prompt-block,
+    .params-block,
+    .spectrum-block,
+    .motion-block {
+      padding: 18px 0 18px 0;
+      flex-shrink: 0;
+    }
+
+    .bg-block {
+      padding: 14px 0;
+      flex-shrink: 0;
+    }
+
+    .prompt-copy {
+      display: none;
+    }
+
+    .prompt-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .section-link {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--panel-muted);
+      font: inherit;
+      font-size: 9px;
+      line-height: 1;
+      padding: 0;
+      margin: 0;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 160ms ease;
+    }
+
+    .section-link:hover,
+    .footer-button:hover,
+    .history-footer-btn:hover,
+    .history-close:hover {
+      opacity: 0.68;
+    }
+
+    .prompt-submit {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 31px;
+      line-height: 1;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      transform: translateY(-1px);
+    }
+
+    .hidden-textarea-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .prompt-box {
+      width: 100%;
+      min-height: 48px;
+      max-height: 100px;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--panel-muted);
+      font-family: "PPModelMono", Arial, Helvetica, sans-serif;
+      font-size: 9px;
+      line-height: 1.46;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .param-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 9px;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--panel-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .mood-chip {
+      font-size: 8px;
+      line-height: 1;
+      color: var(--panel-text);
+      background: var(--panel-chip-bg);
+      padding: 2px 4px;
+      text-transform: lowercase;
+      white-space: nowrap;
+    }
+
+    .params {
+      display: grid;
+      gap: 7px;
+    }
+
+    .param-row {
+      display: grid;
+      grid-template-columns: 56px 1fr 28px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .param-label {
+      font-size: 8px;
+      color: var(--panel-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .param-bar {
+      position: relative;
+      height: 8px;
+      border: 1px solid var(--panel-line-strong);
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .param-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(255,255,255,0.24), rgba(255,255,255,0.86));
+      transition: width 520ms var(--ease);
+    }
+
+    .param-value {
+      font-size: 8px;
+      color: var(--panel-muted);
+      text-align: right;
+    }
+
+    .spectrum-title,
+    .bg-title,
+    .motion-title {
+      font-size: 8px;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--panel-muted);
+      margin-bottom: 16px;
+    }
+
+    .spectrum-bar {
+      width: 100%;
+      height: 6px;
+      background:
+        linear-gradient(
+          90deg,
+          #8e88da 0%,
+          #bfb6dc 18%,
+          #e8d6a8 38%,
+          #c8e3ba 58%,
+          #69e8d8 82%,
+          #eca086 100%
+        );
+      transition: background 240ms ease, filter 240ms ease;
+      pointer-events: none;
+      opacity: 0.7;
+    }
+
+    /* Spectrum inside the readout block — not a separate section */
+    .spectrum-inline {
+      margin-top: 14px;
+    }
+
+    /* Readout block: subtle visual separator to show it's read-only */
+    .readout-block {
+      opacity: 0.78;
+    }
+
+    /* Primary generate button */
+    .generate-row {
+      padding: 14px 0;
+      flex-shrink: 0;
+    }
+
+    .generate-btn {
+      appearance: none;
+      width: 100%;
+      border: 1px solid var(--panel-text);
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 11px;
+      line-height: 1;
+      text-transform: uppercase;
+      padding: 14px 0;
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      text-align: center;
+      transition: background-color 200ms ease, color 200ms ease;
+    }
+
+    .generate-btn:hover {
+      background: var(--panel-text);
+      color: #000;
+    }
+
+    /* Action row — RERUN left, EXPORT right stacked */
+    .action-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 16px 0 16px 0;
+      flex-shrink: 0;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .action-row-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .action-link {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 9px;
+      line-height: 1;
+      text-transform: uppercase;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: opacity 160ms ease;
+      white-space: nowrap;
+    }
+
+    .action-link:hover {
+      opacity: 0.6;
+    }
+
+    /* History button in meta-bar (right side) */
+    .meta-history-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.6);
+      font: inherit;
+      font-size: 10px;
+      line-height: 1;
+      text-transform: uppercase;
+      padding: 0;
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      transition: color 160ms ease;
+    }
+
+    .meta-history-btn:hover {
+      color: #ffffff;
+    }
+
+    .bg-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bg-swatch-canvas {
+      width: 22px;
+      height: 22px;
+      border: 1px solid rgba(255,255,255,0.5);
+      cursor: pointer;
+    }
+
+    .bg-swatch-placeholder {
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--panel-line);
+      background: transparent;
+      cursor: pointer;
+    }
+
+    /* Real swatch positioned OUTSIDE the sidebar — no mix-blend-mode */
+    .bg-swatch-real {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border: 1px solid rgba(0,0,0,0.15);
+      background: #ffffff;
+      cursor: pointer;
+      z-index: 11;
+      pointer-events: auto;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.06);
+    }
+
+    .bg-picker {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      height: 0;
+    }
+
+    /* MOTION BUTTON STYLES */
+    .motion-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .motion-button {
+      appearance: none;
+      border: 1px solid var(--panel-line-strong);
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 8px;
+      line-height: 1;
+      text-transform: uppercase;
+      padding: 8px 4px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      transition: background-color 200ms ease, color 200ms ease, transform 160ms ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      position: relative;
+      text-align: center;
+    }
+
+    .motion-button:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .motion-button.active {
+      background: var(--panel-text);
+      color: #000;
+    }
+
+    .motion-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.4;
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .motion-button.active .motion-dot {
+      opacity: 1;
+      animation: motionPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes motionPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.6; }
+    }
+
+    /* TEXT PATTERN SECTION */
+    .text-pattern-block {
+      padding: 18px 0 18px 0;
+      flex-shrink: 0;
+    }
+
+    .text-pattern-title {
+      font-size: 8px;
+      line-height: 1;
+      text-transform: uppercase;
+      color: var(--panel-muted);
+      margin-bottom: 14px;
+    }
+
+    .text-pattern-input-wrap {
+      display: flex;
+      gap: 0;
+      margin-bottom: 12px;
+      width: 100%;
+    }
+
+    .text-pattern-input {
+      flex: 1;
+      appearance: none;
+      border: 1px solid var(--panel-line-strong);
+      border-right: none;
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 9px;
+      line-height: 1;
+      padding: 8px 10px;
+      outline: none;
+      text-transform: none;
+    }
+
+    .text-pattern-input::placeholder {
+      color: var(--panel-muted);
+      opacity: 0.5;
+    }
+
+    .text-pattern-input:focus {
+      border-color: var(--panel-text);
+    }
+
+    .text-pattern-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .text-pattern-color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .text-pattern-color-label {
+      font-size: 8px;
+      color: var(--panel-muted);
+      text-transform: uppercase;
+    }
+
+    .text-pattern-color-options {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tp-color-swatch {
+      width: 22px;
+      height: 22px;
+      border: 1px solid var(--panel-line);
+      background: #000000;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 140ms ease;
+    }
+
+    .tp-color-swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .tp-btn-sm {
+      padding: 4px 8px !important;
+      font-size: 7px !important;
+    }
+
+    .text-pattern-mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .text-pattern-mode-options {
+      display: flex;
+      gap: 5px;
+    }
+
+    .tp-slider-row {
+      display: grid;
+      grid-template-columns: 46px 1fr 28px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .tp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border: 1px solid var(--panel-line-strong);
+      background: transparent;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .tp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 10px;
+      height: 10px;
+      background: var(--panel-text);
+      border: none;
+      cursor: pointer;
+    }
+
+    .tp-slider::-moz-range-thumb {
+      width: 10px;
+      height: 10px;
+      background: var(--panel-text);
+      border: none;
+      cursor: pointer;
+    }
+
+    .tp-slider-value {
+      font-size: 8px;
+      color: var(--panel-muted);
+      text-align: right;
+    }
+
+    .tp-btn {
+      appearance: none;
+      border: 1px solid var(--panel-line-strong);
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 8px;
+      line-height: 1;
+      text-transform: uppercase;
+      padding: 7px 4px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      transition: background-color 200ms ease, color 200ms ease;
+      text-align: center;
+    }
+
+    .tp-btn:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .tp-btn.active {
+      background: var(--panel-text);
+      color: #000;
+    }
+
+    .tp-btn-submit {
+      border: 1px solid var(--panel-line-strong);
+      border-left: none;
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 16px;
+      line-height: 1;
+      padding: 0 10px;
+      cursor: pointer;
+      transition: background-color 200ms ease;
+    }
+
+    .tp-btn-submit:hover {
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* TEXT PATTERN SVG OVERLAY */
+    .text-pattern-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 3;
+      mix-blend-mode: difference;
+    }
+
+    .bottom-actions {
+      padding: 16px 0 16px 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .bottom-actions-right {
+      display: grid;
+      gap: 6px;
+      justify-items: end;
+      text-align: right;
+    }
+
+    .footer-button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--panel-text);
+      font: inherit;
+      font-size: 9px;
+      line-height: 1;
+      text-transform: uppercase;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .history-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 14px;
+      padding-bottom: 8px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .history-toggle {
+      position: relative;
+      width: 30px;
+      height: 15px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.16);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: background-color 220ms ease;
+    }
+
+    .history-toggle-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 220ms var(--ease);
+    }
+
+    .history-open .history-toggle-knob {
+      transform: translateX(15px);
+    }
+
+    .stage-wrap {
+      position: absolute;
+      inset: 0;
+      padding-left: 350px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 24px 48px 24px;
+    }
+
+    .image-panel {
+      position: relative;
+      width: min(50vw, 750px);
+      aspect-ratio: 0.685 / 1;
+      background: transparent;
+      overflow: visible;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      isolation: isolate;
+    }
+
+    .image-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+      pointer-events: none;
+      animation: settleIn 700ms var(--ease) both;
+      will-change: transform, opacity, filter;
+    }
+
+    /* ============================================
+       MOTION SYSTEM
+       All six motions are driven by JS requestAnimationFrame
+       for organic, 60fps motion. CSS only defines baseline
+       transform-origin and overlay container behaviors.
+       ============================================ */
+    .image-panel .image-layer {
+      transform-origin: center center;
+      will-change: transform, filter, -webkit-mask-image, mask-image, opacity;
+    }
+
+    .image-panel.motion-stretch .image-layer,
+    .image-panel.motion-tear .image-layer,
+    .image-panel.motion-unravel .image-layer,
+    .image-panel.motion-weave .image-layer,
+    .image-panel.motion-flag .image-layer,
+    .image-panel.motion-bloom .image-layer {
+      /* Disable the settleIn keyframe animation while a motion is running,
+         otherwise the animation-fill-mode: both keeps writing transform values
+         that compete with the JS-driven inline transform. */
+      animation: none !important;
+    }
+
+    .image-panel.motion-unravel .image-layer {
+      transform-origin: center top;
+    }
+
+    /* Motion overlay SVG - sits on top of the image layers for
+       effects that need literal rendered strokes (yarn threads,
+       weave lines, shatter cracks). */
+    .motion-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 2;
+    }
+
+    /* Hidden SVG filter defs container */
+    .motion-svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    /* Canvas overlay for pixel-level motion effects (tear, flag) */
+    .motion-canvas-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      display: none;
+    }
+
+    .motion-canvas-overlay.active {
+      display: block;
+    }
+
+    .placeholder {
+      font-size: 18px;
+      text-transform: uppercase;
+      color: rgba(0,0,0,0.32);
+    }
+
+    .meta-bar {
+      position: absolute;
+      right: 42px;
+      bottom: 32px;
+      display: flex;
+      align-items: flex-end;
+      gap: 28px;
+      z-index: 4;
+      mix-blend-mode: difference;
+    }
+
+    .footer-meta {
+      min-width: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .footer-meta-label {
+      font-size: 10px;
+      color: rgba(255,255,255,0.8);
+      text-transform: uppercase;
+      line-height: 1;
+      letter-spacing: 0.08em;
+    }
+
+    .footer-meta-value {
+      font-size: 18px;
+      color: #ffffff;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .history-backdrop {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+  z-index: 18;
+}
+
+.history-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--history-w);
+  height: 100%;
+  background: #000000;
+  border-left: 1px solid rgba(255,255,255,0.2);
+  transform: translateX(100%);
+  transition: transform 280ms var(--ease);
+  z-index: 20;
+  display: grid;
+  grid-template-rows: 58px 1fr 52px;
+  color: #ffffff;
+  opacity: 1;
+}
+
+.history-open .history-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+   
+    .history-open .history-panel {
+      transform: translateX(0);
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .history-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .history-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font: inherit;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      margin: 0;
+    }
+
+    .history-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 12px 12px 12px 16px;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .history-body::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .history-body::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .history-card {
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 9px 10px;
+      background: transparent;
+      display: grid;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 180ms ease, transform 180ms ease;
+    }
+
+    .history-card:hover {
+      transform: translateY(-1px);
+      background: rgba(255,255,255,0.03);
+    }
+
+    .history-card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+    }
+
+    .history-card-id,
+    .history-card-meta {
+      font-size: 8px;
+      color: rgba(255,255,255,0.72);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .history-card-prompt {
+      font-size: 10px;
+      line-height: 1.35;
+      color: #ffffff;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .history-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      border-top: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .history-footer-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font: inherit;
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes settleIn {
+      0% {
+        opacity: 0;
+        filter: blur(10px);
+        transform: scale(0.97);
+      }
+      100% {
+        opacity: var(--layer-opacity, 1);
+        filter: blur(var(--layer-blur, 0px));
+        transform: scale(var(--layer-scale, 1)) rotate(var(--layer-rot, 0deg));
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .stage-wrap {
+        padding-left: 320px;
+      }
+
+      .stage {
+        padding-left: 40px;
+        padding-right: 40px;
+      }
+
+      .image-panel {
+        width: min(44vw, 620px);
+      }
+    }
+
+    @media (max-width: 860px) {
+      html,
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        min-height: 100vh;
+        height: auto;
+        padding: 20px 20px 110px 20px;
+      }
+
+      .sidebar {
+        position: relative;
+        left: auto;
+        top: auto;
+        width: 100%;
+        max-width: 400px;
+        height: auto;
+        overflow-y: visible;
+        margin: 0 auto;
+      }
+
+      .stage-wrap {
+        position: relative;
+        inset: auto;
+        padding-left: 0;
+        margin-top: 18px;
+      }
+
+      .stage {
+        padding: 20px 0 0 0;
+        min-height: auto;
+      }
+
+      .image-panel {
+        width: min(90vw, 520px);
+      }
+
+      .meta-bar {
+        position: relative;
+        right: auto;
+        bottom: auto;
+        justify-content: center;
+        margin-top: 18px;
+      }
+
+      .history-panel {
+        width: 100%;
+      }
+
+      .spacer {
+        flex: 0 0 10px;
+      }
+    }
+
+    /* Very small phones */
+    @media (max-width: 480px) {
+      :root {
+        --sidebar-w: 100%;
+      }
+
+      .app {
+        padding: 12px 12px 80px 12px;
+      }
+
+      .brand {
+        font-size: 20px;
+      }
+
+      .image-panel {
+        width: 95vw;
+      }
+
+      .motion-controls {
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="header-block">
+        <div class="brand">LOOP SYNTAX</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- PROMPT INPUT -->
+      <section class="prompt-block">
+        <div class="hidden-textarea-wrap">
+          <textarea
+            id="promptInput"
+            class="prompt-box"
+            placeholder="Write any emotional sentence, contradiction, scene, memory, weathered feeling, or abstract atmosphere."
+          ></textarea>
+        </div>
+
+        <div class="prompt-copy" id="promptPreview">Write any emotional sentence, contradiction,
+scene, memory, weathered feeling, or abstract
+atmosphere.</div>
+
+        <div class="prompt-actions">
+          <button id="randomButton" class="section-link" type="button">RANDOM</button>
+          <button id="historyOpenBtn" class="section-link" type="button">HISTORY</button>
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- BACKGROUND COLOR -->
+      <section class="bg-block">
+        <div class="text-pattern-color-row" style="margin-bottom:0;">
+          <div class="text-pattern-color-label">BACKGROUND</div>
+          <div class="text-pattern-color-options">
+            <div id="bgSwatchPlaceholder" class="bg-swatch-placeholder"></div>
+            <input id="bgColorPicker" class="bg-picker" type="color" value="#ffffff" aria-label="Choose background color" />
+          </div>
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- MOTION -->
+      <section class="motion-block">
+        <div class="motion-title">MOTION</div>
+        <div class="motion-controls">
+          <button id="motionStretchBtn" class="motion-button" type="button" data-motion="stretch" aria-label="Stretch motion">
+            <span class="motion-dot"></span>
+            <span>STRETCH</span>
+          </button>
+          <button id="motionTearBtn" class="motion-button" type="button" data-motion="tear" aria-label="Tear motion">
+            <span class="motion-dot"></span>
+            <span>TEAR</span>
+          </button>
+          <button id="motionUnravelBtn" class="motion-button" type="button" data-motion="unravel" aria-label="Unravel motion">
+            <span class="motion-dot"></span>
+            <span>UNRAVEL</span>
+          </button>
+          <button id="motionWeaveBtn" class="motion-button" type="button" data-motion="weave" aria-label="Weave motion">
+            <span class="motion-dot"></span>
+            <span>WEAVE</span>
+          </button>
+          <button id="motionFlagBtn" class="motion-button" type="button" data-motion="flag" aria-label="Flag motion">
+            <span class="motion-dot"></span>
+            <span>FLAG</span>
+          </button>
+          <button id="motionBloomBtn" class="motion-button" type="button" data-motion="bloom" aria-label="Bloom motion">
+            <span class="motion-dot"></span>
+            <span>BLOOM</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- TEXT PATTERN -->
+      <section class="text-pattern-block">
+        <div class="text-pattern-title">TEXT PATTERN</div>
+        <div class="text-pattern-input-wrap">
+          <input id="textPatternInput" class="text-pattern-input" type="text" placeholder="Type any word or phrase..." maxlength="60" />
+          <button id="textPatternSubmit" class="tp-btn-submit" type="button" aria-label="Apply text pattern">→</button>
+        </div>
+        <div class="text-pattern-color-row">
+          <div class="text-pattern-color-label">COLOR</div>
+          <div class="text-pattern-color-options">
+            <button id="tpColorSwatch" class="tp-color-swatch" type="button" aria-label="Pick color"></button>
+            <input id="tpColorPicker" class="bg-picker" type="color" value="#000000" aria-label="Choose text color" />
+            <button id="tpColorRandomBtn" class="tp-btn tp-btn-sm" type="button" data-active="false">RANDOM</button>
+          </div>
+        </div>
+        <div class="text-pattern-mode-row">
+          <div class="text-pattern-color-label">MODE</div>
+          <div class="text-pattern-mode-options">
+            <button class="tp-btn tp-btn-sm tp-mode-btn active" type="button" data-tp-mode="field">FIELD</button>
+            <button class="tp-btn tp-btn-sm tp-mode-btn" type="button" data-tp-mode="spiral">SPIRAL</button>
+            <button class="tp-btn tp-btn-sm tp-mode-btn" type="button" data-tp-mode="morph">MORPH</button>
+          </div>
+        </div>
+        <div class="tp-slider-row">
+          <div class="text-pattern-color-label">SIZE</div>
+          <input id="tpSizeSlider" class="tp-slider" type="range" min="30" max="200" value="100" />
+          <div id="tpSizeValue" class="tp-slider-value">100</div>
+        </div>
+        <div class="tp-slider-row">
+          <div class="text-pattern-color-label">WEIGHT</div>
+          <input id="tpWeightSlider" class="tp-slider" type="range" min="100" max="900" value="500" step="100" />
+          <div id="tpWeightValue" class="tp-slider-value">500</div>
+        </div>
+        <div class="text-pattern-controls" style="grid-template-columns: 1fr 1fr;">
+          <button id="tpPlayBtn" class="tp-btn" type="button">ADD TEXT</button>
+          <button id="tpDeleteBtn" class="tp-btn" type="button">CLEAR</button>
+        </div>
+      </section>
+
+      <div class="divider"></div>
+
+      <!-- PRIMARY ACTION -->
+      <div class="generate-row">
+        <button id="generateButton" class="generate-btn" type="button">GENERATE VISUAL</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- ACTIONS -->
+      <div class="action-row">
+        <button id="rerunButton" class="action-link" type="button">RERUN</button>
+        <div class="action-row-right">
+          <button id="exportPngButton" class="action-link" type="button">EXPORT TO PNG</button>
+          <button id="exportJpgButton" class="action-link" type="button">EXPORT TO JPG</button>
+        </div>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="divider"></div>
+
+      <!-- READ-ONLY: emotional analysis output -->
+      <section class="params-block readout-block">
+        <div class="param-head">
+          <div class="section-title">EMOTIONAL PARAMETERS</div>
+          <div id="moodChip" class="mood-chip">bittersweet</div>
+        </div>
+
+        <div class="params">
+          <div class="param-row">
+            <div class="param-label">INTENSITY</div>
+            <div class="param-bar"><div id="metric-intensity" class="param-fill"></div></div>
+            <div id="metric-intensity-value" class="param-value">0 %</div>
+          </div>
+          <div class="param-row">
+            <div class="param-label">TENSION</div>
+            <div class="param-bar"><div id="metric-tension" class="param-fill"></div></div>
+            <div id="metric-tension-value" class="param-value">0 %</div>
+          </div>
+          <div class="param-row">
+            <div class="param-label">DENSITY</div>
+            <div class="param-bar"><div id="metric-density" class="param-fill"></div></div>
+            <div id="metric-density-value" class="param-value">0 %</div>
+          </div>
+          <div class="param-row">
+            <div class="param-label">SOFTNESS</div>
+            <div class="param-bar"><div id="metric-softness" class="param-fill"></div></div>
+            <div id="metric-softness-value" class="param-value">0 %</div>
+          </div>
+        </div>
+
+        <div class="spectrum-inline">
+          <div class="spectrum-title">COLOR SPECTRUM</div>
+          <div id="spectrumBar" class="spectrum-bar"></div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- BG color swatch — OUTSIDE sidebar to avoid mix-blend-mode: difference -->
+    <div id="bgSwatchReal" class="bg-swatch-real"></div>
+
+    <div class="stage-wrap">
+      <div class="stage">
+        <div id="imagePanel" class="image-panel">
+          <div id="placeholder" class="placeholder">NO OUTPUT</div>
+          <svg id="motionOverlay" class="motion-overlay" viewBox="0 0 200 292" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <canvas id="textPatternCanvas" class="text-pattern-overlay" aria-hidden="true"></canvas>
+          <canvas id="motionCanvas" class="motion-canvas-overlay" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- SVG filter defs for motion effects -->
+    <svg class="motion-svg-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- Turbulence displacement for unravel edge. Animated via JS baseFrequency. -->
+        <filter id="unravelFilter" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence id="unravelTurbulence" type="fractalNoise" baseFrequency="0.015 0.06" numOctaves="2" seed="2" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <!-- Turbulence for tear edge - higher frequency for fiber-like roughness -->
+        <filter id="tearFilter" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence id="tearTurbulence" type="fractalNoise" baseFrequency="0.04 0.04" numOctaves="3" seed="5" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+    </svg>
+
+    <div class="meta-bar">
+      <div class="footer-meta">
+        <div class="footer-meta-label">SEED</div>
+        <div id="seedValue" class="footer-meta-value">#123456</div>
+      </div>
+      <div class="footer-meta">
+        <div class="footer-meta-label">TIMESTAMP</div>
+        <div id="timestampValue" class="footer-meta-value">04:18:45 PM</div>
+      </div>
+    </div>
+
+    <div id="historyBackdrop" class="history-backdrop"></div>
+
+    <aside class="history-panel" id="historyPanel">
+      <div class="history-header">
+        <div class="history-title">Generation History</div>
+        <button id="historyCloseBtn" class="history-close" type="button" aria-label="Close history">×</button>
+      </div>
+
+      <div id="historyBody" class="history-body"></div>
+
+      <div class="history-footer">
+        <button id="clearHistoryBtn" class="history-footer-btn" type="button">CLEAR</button>
+        <button id="closeHistoryFooterBtn" class="history-footer-btn" type="button">CLOSE</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    async function ensureFontsLoaded() {
+      const html = document.documentElement;
+      const timeout = new Promise((resolve) => setTimeout(() => resolve("timeout"), 1800));
+      const fontLoad = (async () => {
+        try {
+          await Promise.all([
+            document.fonts.load('400 11px "InterfaceText"'),
+            document.fonts.load('500 11px "InterfaceText"'),
+            document.fonts.ready
+          ]);
+          return "ready";
+        } catch (error) {
+          console.warn("Font load failed:", error);
+          return "failed";
+        }
+      })();
+
+      const result = await Promise.race([fontLoad, timeout]);
+      html.classList.remove("fonts-loading");
+      if (result === "ready") html.classList.add("fonts-ready");
+      else html.classList.add("fonts-fallback");
+    }
+
+    ensureFontsLoaded();
+
+    const app = document.getElementById("app");
+    const promptInput = document.getElementById("promptInput");
+    const promptPreview = document.getElementById("promptPreview");
+    const generateButton = document.getElementById("generateButton");
+    const rerunButton = document.getElementById("rerunButton");
+    const randomButton = document.getElementById("randomButton");
+    const exportPngButton = document.getElementById("exportPngButton");
+    const exportJpgButton = document.getElementById("exportJpgButton");
+    const bgColorPicker = document.getElementById("bgColorPicker");
+    const bgSwatchPlaceholder = document.getElementById("bgSwatchPlaceholder");
+    const bgSwatchReal = document.getElementById("bgSwatchReal");
+    const motionStretchBtn = document.getElementById("motionStretchBtn");
+    const motionTearBtn = document.getElementById("motionTearBtn");
+    const motionUnravelBtn = document.getElementById("motionUnravelBtn");
+    const motionWeaveBtn = document.getElementById("motionWeaveBtn");
+    const motionFlagBtn = document.getElementById("motionFlagBtn");
+    const motionBloomBtn = document.getElementById("motionBloomBtn");
+    const motionButtons = [
+      motionStretchBtn, motionTearBtn, motionUnravelBtn,
+      motionWeaveBtn, motionFlagBtn, motionBloomBtn
+    ];
+    const motionOverlay = document.getElementById("motionOverlay");
+    const motionCanvas = document.getElementById("motionCanvas");
+    const motionCtx = motionCanvas.getContext("2d");
+    const historyOpenBtn = document.getElementById("historyOpenBtn");
+    const historyCloseBtn = document.getElementById("historyCloseBtn");
+    const closeHistoryFooterBtn = document.getElementById("closeHistoryFooterBtn");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+    const historyBackdrop = document.getElementById("historyBackdrop");
+    const historyBody = document.getElementById("historyBody");
+    const historyPanel = document.getElementById("historyPanel");
+    const imagePanel = document.getElementById("imagePanel");
+    const placeholder = document.getElementById("placeholder");
+    const moodChip = document.getElementById("moodChip");
+    const seedValue = document.getElementById("seedValue");
+    const timestampValue = document.getElementById("timestampValue");
+    const spectrumBar = document.getElementById("spectrumBar");
+    const metricIntensity = document.getElementById("metric-intensity");
+    const metricTension = document.getElementById("metric-tension");
+    const metricDensity = document.getElementById("metric-density");
+    const metricSoftness = document.getElementById("metric-softness");
+    const metricIntensityValue = document.getElementById("metric-intensity-value");
+    const metricTensionValue = document.getElementById("metric-tension-value");
+    const metricDensityValue = document.getElementById("metric-density-value");
+    const metricSoftnessValue = document.getElementById("metric-softness-value");
+
+    let lastPrompt = "";
+    let lastSeed = 123456;
+    let historyStore = [];
+    let currentBackground = "#ffffff";
+    let activeMotion = null; // null | "stretch" | "tear" | "unravel"
+    let activeSequenceTimers = [];
+    const assetUrlCache = new Map();
+    const objectUrlsToRevoke = new Set();
+
+    const EMOTION_LEXICON = {
+      joy: ['joy','joyful','happiness','happy','delight','delighted','bliss','blissful','glee','playful','cheerful','radiant','elation','euphoria','lighthearted','buoyant','sparkling','celebratory','upbeat','blooming','bright'],
+      tenderness: ['tender','tenderness','gentle','soft','softness','caring','care','caress','embrace','delicate','sweet','affection','kind','velvet','silken','held','holding','warm-hearted','subtle','mild'],
+      intimacy: ['intimate','intimacy','close','closeness','whisper','breath','skin','touch','near','private','interior','personal','confiding','trust','vulnerable','confession','shared','heartbeat','between us'],
+      calm: ['calm','peace','peaceful','still','stillness','quiet','rest','serene','tranquil','ease','composed','balanced','stable','grounded','meditative','settled','hushed','slow'],
+      melancholy: ['melancholy','sad','sadness','sorrow','grief','ache','aching','hurt','pain','mourning','wistful','blue','heavy-hearted','heartbroken','tears','crying','loss','bereft','desolate'],
+      longing: ['longing','yearning','desire','missing','nostalgia','nostalgic','homesick','craving','waiting','awaiting','distance','faraway','reaching','wanting','absence','lingering','unfinished','almost','suspended'],
+      loneliness: ['lonely','loneliness','alone','solitary','isolated','isolation','empty','emptiness','vacant','abandoned','detached','distant','separate','silent room','nobody','hollow','withdrawn','apart'],
+      anxiety: ['anxious','anxiety','tense','tension','nervous','uneasy','worry','worried','fear','dread','panic','tight','pressure','restless','shaking','tremor','overwhelmed','fragile nerves'],
+      anger: ['angry','anger','rage','furious','fury','resentment','bitter','irritated','frustrated','violent','aggressive','sharp','hostile','clenched','heated','boiling','eruption','harsh','seething'],
+      wonder: ['wonder','awe','marvel','curious','curiosity','enchanted','mystery','miracle','cosmic','expansive','vast','luminous','glimmer','glowing','otherworldly','shimmer','astonishment','reverence'],
+      dream: ['dream','dreamy','dreamlike','mist','misty','haze','hazy','blur','blurred','fog','floating','float','weightless','veil','veiled','sleepy','unreal','surreal','liminal','dissolving','fading','clouded'],
+      surreal: ['surreal','strange','odd','uncanny','impossible','hallucinatory','spectral','distorted','bent','warped','alternate','alien','ghostly','off-kilter','weird','unnatural','twisted'],
+      hope: ['hope','hopeful','optimistic','healing','heal','recovering','recovery','opening','dawn','beginning','renewal','renewed','new light','lifted','encouraged','possibility','fresh','reborn','spring'],
+      fragility: ['fragile','fragility','delicate','breakable','thin','cracked','cracking','slipping','faltering','trembling','shivering','break','brittle','vulnerable','bruise','bruised','near collapse','porous','hesitant'],
+      energy: ['energetic','energy','electric','alive','vivid','vibrant','pulse','pulsing','movement','moving','rush','kinetic','flicker','flashing','driving','spark','vibration','active','accelerating','urgent','charged'],
+      darkness: ['dark','darkness','night','shadow','shadowed','black','obscure','dim','hidden','buried','depth','deep','submerged','underwater','smoke','smoky','ash','charcoal','low light','ink'],
+      brightness: ['bright','brightness','light','sunlit','glow','golden','white light','beam','gleam','flare','halo','radiant','morning light','daylight','sparkle','shine','illumination','clear'],
+      coldness: ['cold','coldness','cool','frozen','icy','winter','steel','silver','pale blue','distant cold','crisp','sterile','austere','frost','glacial','chilled','bleak','numb'],
+      warmth: ['warm','warmth','amber','peach','honey','gold','blush','sun-warm','comforting','cozy','soft heat','body warmth','afternoon light','ember','rose light','cream','apricot','candlelight']
+    };
+
+    const INTENSIFIERS = ['very','so','too','deeply','intensely','extremely','incredibly','profoundly','heavily','slightly','barely','almost','somewhat','gently','subtly','quietly','faintly','strongly'];
+    const NEGATIONS = ['not','never','without','hardly','no longer','nothing','neither','barely'];
+
+    const PHRASE_BONUSES = [
+      { phrase: 'warm but lonely', add: { warmth: 4, loneliness: 5, tenderness: 2, dream: 1 } },
+      { phrase: 'quiet happiness', add: { joy: 5, calm: 4, tenderness: 2 } },
+      { phrase: 'after rain', add: { dream: 3, calm: 3, brightness: 2 } },
+      { phrase: 'soft light', add: { tenderness: 4, brightness: 4, warmth: 2 } },
+      { phrase: 'cold and distant', add: { coldness: 5, loneliness: 4, darkness: 2 } },
+      { phrase: 'fragile joy', add: { joy: 4, fragility: 4, tenderness: 2 } },
+      { phrase: 'after crying', add: { melancholy: 4, fragility: 2, hope: 1 } },
+      { phrase: 'dreamy ache', add: { dream: 5, melancholy: 4, longing: 2 } },
+      { phrase: 'strangely beautiful', add: { surreal: 4, wonder: 3, dream: 2 } },
+      { phrase: 'empty room', add: { loneliness: 4, darkness: 2, calm: 1 } }
+    ];
+
+    const RANDOM_PROMPTS = [
+      "A warm and fragile happiness that feels like pale sunlight after crying.",
+      "Quiet delight inside a cold and distant room.",
+      "A dreamy ache suspended between tenderness and loneliness.",
+      "Soft joy dissolving into mist.",
+      "A private feeling of relief after a long season of fear.",
+      "Golden calm with a faint undertow of grief.",
+      "A warm but lonely atmosphere, blurred and delicate.",
+      "A bright but unstable softness, almost disappearing.",
+      "An intimate memory that feels fragile, hazy, and quietly hopeful.",
+      "A bittersweet glow after sadness, like light trying to stay.",
+      "A surreal tenderness that feels suspended in a silent room.",
+      "A charged stillness with warmth hidden inside the body."
+    ];
+
+    const SPECTRUMS = {
+      default: "linear-gradient(90deg, #8e88da 0%, #bfb6dc 18%, #e8d6a8 38%, #c8e3ba 58%, #69e8d8 82%, #eca086 100%)",
+      warm: "linear-gradient(90deg, #b29ddb 0%, #d8c3ca 24%, #f0d4a6 46%, #f4d8bc 72%, #eda28a 100%)",
+      cold: "linear-gradient(90deg, #8d90d9 0%, #adb9df 24%, #cbd3e4 48%, #dce4ef 74%, #f0f4f7 100%)",
+      dreamy: "linear-gradient(90deg, #9b8fda 0%, #c1b8e0 22%, #ddd2e5 48%, #c8e2da 76%, #8be7d8 100%)",
+      bittersweet: "linear-gradient(90deg, #8e88da 0%, #bfb6dc 20%, #e6cab7 42%, #c7ddb9 66%, #6ce6d8 84%, #ee9f86 100%)",
+      joy: "linear-gradient(90deg, #aa93d9 0%, #d8b9d1 20%, #f2d59d 42%, #d5e5a9 68%, #8be8cf 84%, #f1ab88 100%)"
+    };
+
+    function setAppBackground(color) {
+  currentBackground = color;
+  document.documentElement.style.setProperty("--app-bg", color);
+  bgColorPicker.value = color;
+  const realSwatch = document.getElementById("bgSwatchReal");
+  if (realSwatch) realSwatch.style.background = color;
+}
+
+    // Placeholder + real swatch click opens picker
+    bgSwatchPlaceholder.addEventListener("click", () => bgColorPicker.click());
+    bgSwatchReal.addEventListener("click", () => bgColorPicker.click());
+
+    // Position real swatch over placeholder
+    function positionBgSwatch() {
+      const rect = bgSwatchPlaceholder.getBoundingClientRect();
+      const appRect = app.getBoundingClientRect();
+      bgSwatchReal.style.left = (rect.left - appRect.left) + "px";
+      bgSwatchReal.style.top = (rect.top - appRect.top) + "px";
+    }
+    // Reposition on scroll and resize
+    const sidebarEl = document.querySelector(".sidebar");
+    if (sidebarEl) sidebarEl.addEventListener("scroll", positionBgSwatch);
+    window.addEventListener("resize", () => setTimeout(positionBgSwatch, 100));
+    setTimeout(positionBgSwatch, 200);
+
+    bgColorPicker.addEventListener("input", (event) => {
+      setAppBackground(event.target.value);
+    });
+
+    /* ================================================================
+       MOTION ENGINE — six motions, fully JS-driven at 60fps.
+       Each motion combines (a) per-layer transforms/masks and
+       (b) an SVG overlay for literal rendered strokes (yarn, threads,
+       cracks) so the effects read as real knit/yarn behavior rather
+       than generic CSS filters.
+       ================================================================ */
+    const MOTION_CLASSES = [
+      "motion-stretch", "motion-tear", "motion-unravel",
+      "motion-weave", "motion-flag", "motion-bloom"
+    ];
+    let motionFrame = null;
+    let motionStartTime = 0;
+    let layerPhases = [];
+
+    const unravelTurbulence = document.getElementById("unravelTurbulence");
+    const tearTurbulence = document.getElementById("tearTurbulence");
+
+    // Seeded RNG so overlay geometry stays stable within a motion cycle
+    function mulberry32(seed) {
+      return function() {
+        let t = (seed += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function computeLayerPhases(count) {
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        out.push({
+          phaseA: (i * 0.83) % (Math.PI * 2),
+          phaseB: (i * 1.47 + 0.5) % (Math.PI * 2),
+          phaseC: (i * 2.11 + 1.3) % (Math.PI * 2),
+          freqA: 0.00065 + (i % 3) * 0.00014,
+          freqB: 0.00110 + (i % 4) * 0.00020,
+          freqC: 0.00042 + (i % 2) * 0.00011,
+          amp: 1 + (i % 5) * 0.08,
+          dir: i % 2 === 0 ? 1 : -1,
+        });
+      }
+      return out;
+    }
+
+    function getLayerBaseline(layer) {
+      const cs = getComputedStyle(layer);
+      return {
+        scale: parseFloat(cs.getPropertyValue("--layer-scale")) || 1,
+        rot: parseFloat(cs.getPropertyValue("--layer-rot")) || 0,
+        blur: parseFloat(cs.getPropertyValue("--layer-blur")) || 0,
+        opacity: parseFloat(cs.getPropertyValue("--layer-opacity")) || 1,
+      };
+    }
+
+    function wave(t, freq, phase) { return Math.sin(t * freq + phase); }
+
+    function clearOverlay() {
+      while (motionOverlay.firstChild) motionOverlay.removeChild(motionOverlay.firstChild);
+    }
+
+    function showMotionCanvas() {
+      motionCanvas.classList.add("active");
+      const rect = imagePanel.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      motionCanvas.width = rect.width * dpr;
+      motionCanvas.height = rect.height * dpr;
+      motionCanvas.style.width = rect.width + "px";
+      motionCanvas.style.height = rect.height + "px";
+      motionCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function hideMotionCanvas() {
+      motionCanvas.classList.remove("active");
+      motionCtx.clearRect(0, 0, motionCanvas.width, motionCanvas.height);
+    }
+
+    // Composite all visible image layers onto a temp canvas, returns ImageData
+    let _compositeCache = null;
+    let _compositeCacheTime = 0;
+    function getCompositeImage(w, h) {
+      // Cache for 50ms to avoid re-compositing every frame per layer
+      const now = performance.now();
+      if (_compositeCache && (now - _compositeCacheTime) < 50 &&
+          _compositeCache.width === Math.round(w) && _compositeCache.height === Math.round(h)) {
+        return _compositeCache;
+      }
+      const offscreen = document.createElement("canvas");
+      offscreen.width = Math.round(w);
+      offscreen.height = Math.round(h);
+      const octx = offscreen.getContext("2d");
+      const layers = imagePanel.querySelectorAll(".image-layer");
+      layers.forEach((layer) => {
+        if (!layer.complete || layer.naturalWidth === 0) return;
+        octx.drawImage(layer, 0, 0, w, h);
+      });
+      _compositeCache = offscreen;
+      _compositeCacheTime = now;
+      return offscreen;
+    }
+
+    // ================================================================
+    // MOTION 1: STRETCH — organic breathing with strong, visible flex
+    // ================================================================
+    function applyStretch(layer, phase, elapsed, baseline) {
+      const w1 = wave(elapsed, phase.freqA, phase.phaseA);
+      const w2 = wave(elapsed, phase.freqB, phase.phaseB);
+      const w3 = wave(elapsed, phase.freqC, phase.phaseC);
+
+      // Much stronger amplitude than before so the flex is obvious
+      const stretchX = 1 + (w1 * 0.22 + w3 * 0.08) * phase.dir;
+      const stretchY = 1 + (-w1 * 0.20 + w2 * 0.09) * phase.dir;
+      const skew = w2 * 4.5 * phase.dir;
+      const rot = baseline.rot + w3 * 2.2 + w2 * 1.0;
+      const blurExtra = Math.max(0, w1 * 0.5 + w2 * 0.3);
+
+      const sx = baseline.scale * stretchX;
+      const sy = baseline.scale * stretchY;
+
+      layer.style.transform =
+        `rotate(${rot}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)}) skewX(${skew.toFixed(3)}deg)`;
+      layer.style.filter = `blur(${(baseline.blur + blurExtra).toFixed(2)}px)`;
+      layer.style.webkitMaskImage = "none";
+      layer.style.maskImage = "none";
+      layer.style.opacity = baseline.opacity;
+    }
+
+    // ================================================================
+    // MOTION 2: TEAR — knit holes opening in the fabric.
+    // Multiple small circular/oval holes appear across the image,
+    // growing organically like yarn loops coming undone in a knit.
+    // Uses CSS mask with multiple radial gradients on each layer.
+    // Each hole pulses and breathes. The effect builds up then heals.
+    // ================================================================
+    function applyTear(layer, phase, elapsed, baseline, cycleT, layerIndex) {
+      const t = elapsed * 0.001;
+
+      // Cycle: holes grow (0..0.6), hold (0.6..0.8), heal (0.8..1)
+      let globalT;
+      if (cycleT < 0.6) {
+        const u = cycleT / 0.6;
+        globalT = u * u * (3 - 2 * u);
+      } else if (cycleT < 0.8) {
+        globalT = 1;
+      } else {
+        globalT = 1 - ((cycleT - 0.8) / 0.2);
+      }
+
+      // Generate hole positions seeded by layer index
+      const holeCount = 8 + (layerIndex % 3) * 2;
+      const gradients = [];
+
+      for (let i = 0; i < holeCount; i++) {
+        // Seeded positions
+        const seed1 = Math.sin(i * 17.3 + layerIndex * 7.1) * 0.5 + 0.5;
+        const seed2 = Math.sin(i * 23.7 + layerIndex * 11.3) * 0.5 + 0.5;
+        const x = 8 + seed1 * 84; // 8%..92%
+        const y = 8 + seed2 * 84;
+
+        // Each hole has a staggered start
+        const startDelay = (seed1 * 0.4);
+        let localT = Math.max(0, (globalT - startDelay) / (1 - startDelay));
+        localT = Math.min(1, localT);
+        if (localT <= 0.01) continue;
+
+        // Hole size — small, like yarn loops
+        const breathe = Math.sin(t * 2 + i * 1.5) * 0.15;
+        const rx = (2 + localT * (6 + (i % 3) * 3)) * (1 + breathe);
+        const ry = (2 + localT * (5 + (i % 4) * 2)) * (1 - breathe * 0.5);
+
+        // Soft edge that gets softer as hole grows (fraying yarn)
+        const edge = 30 + localT * 25;
+
+        gradients.push(
+          `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ` +
+          `transparent 0%, transparent ${edge.toFixed(0)}%, black ${Math.min(99, edge + 30).toFixed(0)}%)`
+        );
+      }
+
+      if (gradients.length > 0) {
+        layer.style.webkitMaskImage = gradients.join(", ");
+        layer.style.maskImage = gradients.join(", ");
+        layer.style.webkitMaskComposite = "source-in";
+        layer.style.maskComposite = "intersect";
+      } else {
+        layer.style.webkitMaskImage = "none";
+        layer.style.maskImage = "none";
+      }
+
+      // Subtle transform — fabric tension as holes open
+      const wobble = Math.sin(t * 1.2 + phase.phaseA) * globalT;
+      const rot = baseline.rot + wobble * 1.5;
+      const sx = baseline.scale * (1 + globalT * 0.025);
+      const sy = baseline.scale * (1 + globalT * 0.02);
+      layer.style.transform =
+        `rotate(${rot}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      layer.style.filter = `blur(${(baseline.blur + globalT * 0.3).toFixed(2)}px)`;
+      layer.style.opacity = baseline.opacity;
+    }
+
+    // ================================================================
+    // MOTION 3: UNRAVEL — yarn threads peel off from the bottom
+    // and dangle/fall as if the knit is literally unraveling.
+    // Combines: mask (fabric shrinks upward), plus SVG yarn threads
+    // drawn underneath that sway and droop.
+    // ================================================================
+    let unravelThreadsCache = null;
+    function buildUnravelThreads() {
+      const rng = mulberry32(42);
+      const threadCount = 14;
+      const threads = [];
+      for (let i = 0; i < threadCount; i++) {
+        threads.push({
+          x: (i / (threadCount - 1)) * 100,
+          xOffset: (rng() - 0.5) * 4,
+          startDelay: rng() * 0.4,  // 0..0.4 fraction of cycle
+          droopLen: 18 + rng() * 28,
+          sway: 2 + rng() * 4,
+          swayPhase: rng() * Math.PI * 2,
+          swayFreq: 0.0018 + rng() * 0.0012,
+          thickness: 0.4 + rng() * 0.5,
+          hue: 180 + rng() * 180,
+          curlPhase: rng() * Math.PI * 2,
+        });
+      }
+      unravelThreadsCache = threads;
+      return threads;
+    }
+
+    function applyUnravelGlobal(elapsed, cycleT) {
+      // Draw yarn thread overlay once per frame (not per-layer)
+      clearOverlay();
+      const threads = unravelThreadsCache || buildUnravelThreads();
+
+      // globalT: 0 → 1 over the cycle (ease-in-out)
+      let globalT;
+      if (cycleT < 0.85) {
+        const u = cycleT / 0.85;
+        globalT = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      } else {
+        globalT = 1 - (cycleT - 0.85) / 0.15;
+      }
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      // Height of the swatch (viewBox 200 x 292)
+      const VB_H = 292;
+      const VB_W = 200;
+
+      threads.forEach((th) => {
+        let localT = (globalT - th.startDelay) / (1 - th.startDelay);
+        localT = Math.max(0, Math.min(1, localT));
+        if (localT <= 0.001) return;
+
+        // Point where the thread is currently "pulling out" of the fabric
+        // Fabric edge rises from bottom; edgeY is how far up it's receded
+        const edgeY = VB_H * (1 - globalT);
+        // The thread anchor: where it leaves the fabric
+        const anchorX = (th.x / 100) * VB_W + th.xOffset;
+        const anchorY = edgeY;
+
+        // Thread extends downward from anchor with curl + sway
+        // Build a path with multiple sway control points for a curling yarn look
+        const segments = 8;
+        const droop = th.droopLen * localT;
+        const swayAmp = th.sway * (0.5 + localT * 0.5);
+
+        let d = `M ${anchorX.toFixed(2)} ${anchorY.toFixed(2)}`;
+        for (let s = 1; s <= segments; s++) {
+          const segT = s / segments;
+          const py = anchorY + droop * segT;
+          // Wavy sway that gets larger toward the tip
+          const swayAtSeg = Math.sin(segT * Math.PI * 2.2 + th.curlPhase + elapsed * th.swayFreq) * swayAmp * segT;
+          const swayDrift = wave(elapsed, th.swayFreq * 0.6, th.swayPhase) * 2 * segT;
+          const px = anchorX + swayAtSeg + swayDrift;
+          d += ` L ${px.toFixed(2)} ${py.toFixed(2)}`;
+        }
+
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute("d", d);
+        path.setAttribute("stroke", `hsla(${th.hue}, 20%, 35%, 0.55)`);
+        path.setAttribute("stroke-width", String(th.thickness));
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("fill", "none");
+        path.setAttribute("vector-effect", "non-scaling-stroke");
+        motionOverlay.appendChild(path);
+
+        // Small loose knot at the tip of some threads
+        if (th.thickness > 0.7 && localT > 0.3) {
+          const tipY = anchorY + droop;
+          const tipX = anchorX + Math.sin(segments * 0.9 + th.curlPhase + elapsed * th.swayFreq) * swayAmp;
+          const knot = document.createElementNS(svgNS, "circle");
+          knot.setAttribute("cx", tipX.toFixed(2));
+          knot.setAttribute("cy", tipY.toFixed(2));
+          knot.setAttribute("r", (th.thickness * 0.9).toFixed(2));
+          knot.setAttribute("fill", `hsla(${th.hue}, 20%, 30%, 0.5)`);
+          motionOverlay.appendChild(knot);
+        }
+      });
+    }
+
+    function applyUnravel(layer, phase, elapsed, baseline, cycleT, layerIndex) {
+      const stagger = layerIndex * 0.04;
+      let localT = cycleT - stagger;
+      if (localT < 0) localT = 0;
+      if (localT > 1) localT = 1;
+
+      let unravelAmount;
+      if (localT < 0.85) {
+        const u = localT / 0.85;
+        unravelAmount = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      } else {
+        unravelAmount = 1 - (localT - 0.85) / 0.15;
+      }
+
+      const tremor = wave(elapsed, 0.0048, phase.phaseA) * 0.012;
+      unravelAmount = Math.max(0, Math.min(1, unravelAmount + tremor));
+
+      const cutoff = unravelAmount * 100;
+      const softness = 4 + unravelAmount * 12;
+      const lower = Math.max(0, cutoff - softness);
+
+      // Jagged mask edge - use multiple linear gradients in sync with threads
+      const maskGradient =
+        `linear-gradient(to top, ` +
+        `transparent ${lower.toFixed(1)}%, ` +
+        `rgba(0,0,0,0.2) ${cutoff.toFixed(1)}%, ` +
+        `black ${Math.min(100, cutoff + softness * 0.5).toFixed(1)}%, black 100%)`;
+
+      layer.style.webkitMaskImage = maskGradient;
+      layer.style.maskImage = maskGradient;
+      layer.style.webkitMaskComposite = "";
+      layer.style.maskComposite = "";
+
+      const sway = wave(elapsed, 0.0009, phase.phaseB) * 2 * unravelAmount;
+      const rot = baseline.rot + sway;
+      const sx = baseline.scale * (1 - unravelAmount * 0.015);
+      const sy = baseline.scale * (1 + unravelAmount * 0.01);
+      layer.style.transform =
+        `translate(${sway.toFixed(2)}px, 0px) ` +
+        `rotate(${rot}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      layer.style.filter = `blur(${(baseline.blur + unravelAmount * 0.5).toFixed(2)}px)`;
+      layer.style.opacity = baseline.opacity;
+    }
+
+    // ================================================================
+    // MOTION 4: WEAVE — knitting effect.
+    // The image appears as if being knitted row by row from top to
+    // bottom. Each row is drawn as interlocking stitch loops.
+    // Rows draw in progressively; completed rows have a subtle
+    // bounce/settle. The stitch pattern uses sine-wave offsets to
+    // mimic the V-shape of knit stitches.
+    // ================================================================
+    function applyWeaveCanvas(elapsed) {
+      const rect = imagePanel.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      showMotionCanvas();
+      motionCtx.clearRect(0, 0, w, h);
+
+      const composite = getCompositeImage(w, h);
+      const t = elapsed * 0.001;
+
+      // Stitch dimensions
+      const stitchW = 10;
+      const stitchH = 8;
+      const cols = Math.ceil(w / stitchW);
+      const rows = Math.ceil(h / stitchH);
+
+      // Cycle: knit down (0..0.65), hold (0.65..0.8), unravel up (0.8..1)
+      const cycleDur = 8;
+      const cycleT = (t % cycleDur) / cycleDur;
+      let knitProgress; // 0..1 how many rows are knitted
+      if (cycleT < 0.65) {
+        knitProgress = cycleT / 0.65;
+      } else if (cycleT < 0.8) {
+        knitProgress = 1;
+      } else {
+        knitProgress = 1 - ((cycleT - 0.8) / 0.2);
+      }
+
+      const activeRow = knitProgress * rows;
+
+      for (let row = 0; row < rows; row++) {
+        if (row > activeRow + 1) break;
+
+        const rowProgress = Math.min(1, activeRow - row);
+        if (rowProgress <= 0) continue;
+
+        const y = row * stitchH;
+
+        // Row settle bounce (just-knitted rows bounce slightly)
+        const justKnitted = Math.max(0, 1 - (activeRow - row));
+        const bounce = justKnitted > 0 ? Math.sin(justKnitted * Math.PI) * 3 : 0;
+
+        for (let col = 0; col < cols; col++) {
+          const x = col * stitchW;
+
+          // Stitch V-shape offset: alternating rows shift by half stitch
+          const rowOffset = (row % 2 === 0) ? 0 : stitchW / 2;
+          const sx = x + rowOffset;
+
+          // Knitting needle wobble on the active row
+          const isActiveRow = (row >= Math.floor(activeRow) && row <= Math.ceil(activeRow));
+          const needleWobble = isActiveRow ?
+            Math.sin(t * 8 + col * 0.5) * 2 * (1 - rowProgress) : 0;
+
+          // Slight organic wave through completed stitches
+          const wave = Math.sin(t * 0.8 + row * 0.3 + col * 0.2) * 0.8;
+
+          // Draw stitch: a small piece of the image at this grid position
+          // with slight curve offset to mimic the loop shape
+          const loopOffsetY = Math.sin((col / cols) * Math.PI * 2 + row * Math.PI) * 1.5;
+
+          motionCtx.save();
+          motionCtx.globalAlpha = rowProgress;
+          motionCtx.drawImage(composite,
+            x, y, stitchW, stitchH,
+            sx + needleWobble + wave,
+            y + bounce + loopOffsetY,
+            stitchW, stitchH
+          );
+
+          // Draw tiny loop connection lines between stitches
+          if (rowProgress > 0.8 && col < cols - 1) {
+            motionCtx.strokeStyle = `rgba(255,255,255,${0.12 * rowProgress})`;
+            motionCtx.lineWidth = 0.4;
+            motionCtx.beginPath();
+            const cx1 = sx + stitchW + needleWobble + wave;
+            const cy1 = y + stitchH * 0.5 + bounce + loopOffsetY;
+            const cx2 = sx + stitchW + rowOffset + wave;
+            const cy2 = cy1 + Math.sin(col * 0.8 + row) * 2;
+            motionCtx.moveTo(cx1, cy1);
+            motionCtx.quadraticCurveTo(cx1 + 3, cy1 - 2, cx2 + stitchW * 0.3, cy2);
+            motionCtx.stroke();
+          }
+
+          motionCtx.restore();
+        }
+      }
+    }
+
+    function applyWeaveGlobal(elapsed, cycleT) {
+      applyWeaveCanvas(elapsed);
+    }
+
+    function applyWeave(layer, phase, elapsed, baseline, cycleT) {
+      layer.style.opacity = "0";
+    }
+
+    // ================================================================
+    // MOTION 5: FLAG — cloth wave with no clipping.
+    // Image is drawn line-by-line with sine displacement.
+    // Amplitude is clamped so no pixels go outside the canvas.
+    // Image is drawn slightly inset to leave room for displacement.
+    // ================================================================
+    function applyFlagGlobal(elapsed) {
+      clearOverlay();
+      imagePanel.style.perspective = "";
+      imagePanel.style.perspectiveOrigin = "";
+    }
+
+    function applyFlagCanvas(elapsed) {
+      const rect = imagePanel.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      showMotionCanvas();
+      motionCtx.clearRect(0, 0, w, h);
+
+      const composite = getCompositeImage(w, h);
+      const t = elapsed * 0.001;
+
+      const waveSpeed = 2.2;
+      const waveLen = h * 0.5;
+      // Reduce amplitude and add margin so nothing clips
+      const margin = w * 0.05;
+      const drawW = w - margin * 2; // image drawn inset
+      const maxAmp = margin * 0.9; // displacement never exceeds margin
+
+      for (let y = 0; y < h; y++) {
+        const yRatio = y / h;
+        // Amplitude grows from top (anchored) to bottom (free)
+        const ampAtY = maxAmp * (0.1 + yRatio * 0.9);
+
+        // Multi-harmonic wave
+        const wave1 = Math.sin((y / waveLen) * Math.PI * 2 - t * waveSpeed);
+        const wave2 = Math.sin((y / waveLen) * Math.PI * 4 - t * waveSpeed * 1.7 + 0.5) * 0.28;
+        const wave3 = Math.sin((y / waveLen) * Math.PI * 1.2 + t * 0.35) * 0.12;
+        const totalWave = wave1 + wave2 + wave3;
+
+        const dx = totalWave * ampAtY;
+
+        // 3D shading — brighter where wave faces viewer
+        const shade = 0.82 + totalWave * 0.18;
+
+        // Slight vertical stretch at folds for volume
+        const stretchX = 1 + Math.abs(totalWave) * 0.03;
+
+        motionCtx.save();
+        motionCtx.globalAlpha = shade;
+        motionCtx.drawImage(composite,
+          0, y, w, 1,
+          margin + dx, y, drawW * stretchX, 1
+        );
+        motionCtx.restore();
+      }
+    }
+
+    function applyFlag(layer, phase, elapsed, baseline, cycleT, layerIndex) {
+      layer.style.opacity = "0";
+    }
+
+
+    // MOTION 6: BLOOM — the layer softly expands and radiates outward,
+    // with multiple scaled/faded echoes that pulse in like a flower
+    // blooming or ink spreading in water.
+    // ================================================================
+    function applyBloomGlobal() {
+      clearOverlay();
+    }
+
+    function applyBloom(layer, phase, elapsed, baseline, cycleT, layerIndex) {
+      // Each layer pulses at a slightly offset cycle so the whole thing
+      // looks like waves radiating outward across the stack
+      const layerOffset = layerIndex * 0.12;
+      let t = (cycleT + layerOffset) % 1;
+
+      // Breathing bloom: scales up + soft blur + opacity wave
+      const bloomWave = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);  // 0..1..0
+      const pulse = Math.pow(bloomWave, 0.7); // more time at peak
+
+      // Secondary micro-sway
+      const sway = wave(elapsed, phase.freqB, phase.phaseB) * 1.5;
+      const micro = wave(elapsed, phase.freqA, phase.phaseA) * 0.02;
+
+      // Bloom amount: scale grows, with a small overshoot
+      const bloomScale = 1 + pulse * 0.18 + micro;
+      const rot = baseline.rot + sway * 0.8 + pulse * 2 * phase.dir;
+      const sx = baseline.scale * bloomScale;
+      const sy = baseline.scale * bloomScale * (1 + micro);
+
+      // Blur grows during bloom for the ink-in-water feel
+      const blurExtra = pulse * 2.2;
+
+      // Opacity dances: goes down at peak (as it spreads thin)
+      const opacityMul = 1 - pulse * 0.35;
+
+      layer.style.transform =
+        `rotate(${rot}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+      layer.style.filter = `blur(${(baseline.blur + blurExtra).toFixed(2)}px)`;
+      layer.style.webkitMaskImage = "none";
+      layer.style.maskImage = "none";
+      layer.style.webkitMaskComposite = "";
+      layer.style.maskComposite = "";
+      layer.style.opacity = (baseline.opacity * opacityMul).toFixed(3);
+    }
+
+    // ================================================================
+    // MAIN TICK
+    // ================================================================
+    function motionTick(timestamp) {
+      if (!motionStartTime) motionStartTime = timestamp;
+      const elapsed = timestamp - motionStartTime;
+
+      const layers = Array.from(imagePanel.querySelectorAll(".image-layer"));
+      if (layers.length !== layerPhases.length) {
+        layerPhases = computeLayerPhases(layers.length);
+      }
+
+      // Global overlay setup per motion (clears and draws if needed)
+      if (activeMotion === "unravel") {
+        hideMotionCanvas();
+        const cycleT = (elapsed % 6500) / 6500;
+        applyUnravelGlobal(elapsed, cycleT);
+      } else if (activeMotion === "weave") {
+        clearOverlay();
+        applyWeaveCanvas(elapsed);
+      } else if (activeMotion === "flag") {
+        clearOverlay();
+        applyFlagCanvas(elapsed);
+      } else if (activeMotion === "tear") {
+        hideMotionCanvas();
+        clearOverlay();
+      } else if (activeMotion === "bloom") {
+        hideMotionCanvas();
+        applyBloomGlobal();
+      } else if (activeMotion === "stretch") {
+        hideMotionCanvas();
+        clearOverlay();
+      }
+
+      layers.forEach((layer, i) => {
+        const phase = layerPhases[i];
+        const baseline = getLayerBaseline(layer);
+
+        if (activeMotion === "stretch") {
+          applyStretch(layer, phase, elapsed, baseline);
+        } else if (activeMotion === "tear") {
+          const cycleDuration = 5500;
+          const offset = i * 450;
+          const cycleT = (((elapsed + offset) % cycleDuration) / cycleDuration);
+          applyTear(layer, phase, elapsed, baseline, cycleT, i);
+        } else if (activeMotion === "unravel") {
+          const cycleDuration = 6500;
+          const cycleT = (elapsed % cycleDuration) / cycleDuration;
+          applyUnravel(layer, phase, elapsed, baseline, cycleT, i);
+        } else if (activeMotion === "weave") {
+          const cycleDuration = 7000;
+          const cycleT = (elapsed % cycleDuration) / cycleDuration;
+          applyWeave(layer, phase, elapsed, baseline, cycleT);
+        } else if (activeMotion === "flag") {
+          const cycleDuration = 4200;
+          const cycleT = (elapsed % cycleDuration) / cycleDuration;
+          applyFlag(layer, phase, elapsed, baseline, cycleT, i);
+        } else if (activeMotion === "bloom") {
+          const cycleDuration = 5200;
+          const cycleT = (elapsed % cycleDuration) / cycleDuration;
+          applyBloom(layer, phase, elapsed, baseline, cycleT, i);
+        }
+      });
+
+      // Animate turbulence seeds for extra organic edges on tear
+      if (activeMotion === "tear" && tearTurbulence) {
+        const bfX = 0.035 + Math.sin(elapsed * 0.0008) * 0.008;
+        const bfY = 0.042 + Math.cos(elapsed * 0.0011) * 0.01;
+        tearTurbulence.setAttribute("baseFrequency", `${bfX.toFixed(4)} ${bfY.toFixed(4)}`);
+      }
+
+      motionFrame = requestAnimationFrame(motionTick);
+    }
+
+    function resetLayerStyles() {
+      const layers = Array.from(imagePanel.querySelectorAll(".image-layer"));
+      layers.forEach((layer) => {
+        layer.style.transform = "";
+        layer.style.filter = "";
+        layer.style.webkitMaskImage = "";
+        layer.style.maskImage = "";
+        layer.style.webkitMaskComposite = "";
+        layer.style.maskComposite = "";
+        layer.style.webkitMaskRepeat = "";
+        layer.style.maskRepeat = "";
+        layer.style.opacity = "";
+      });
+      // Reset 3D perspective (used by FLAG motion)
+      imagePanel.style.perspective = "";
+      imagePanel.style.perspectiveOrigin = "";
+      clearOverlay();
+      hideMotionCanvas();
+    }
+
+    function stopMotionLoop() {
+      if (motionFrame) {
+        cancelAnimationFrame(motionFrame);
+        motionFrame = null;
+      }
+      motionStartTime = 0;
+      resetLayerStyles();
+    }
+
+    function startMotionLoop() {
+      stopMotionLoop();
+      layerPhases = computeLayerPhases(imagePanel.querySelectorAll(".image-layer").length);
+      _compositeCache = null;
+      motionFrame = requestAnimationFrame(motionTick);
+    }
+
+    function setMotion(motionName) {
+      if (activeMotion === motionName) {
+        activeMotion = null;
+      } else {
+        activeMotion = motionName;
+      }
+
+      MOTION_CLASSES.forEach((cls) => imagePanel.classList.remove(cls));
+      motionButtons.forEach((btn) => btn.classList.remove("active"));
+
+      if (activeMotion) {
+        imagePanel.classList.add(`motion-${activeMotion}`);
+        const target = motionButtons.find((b) => b.dataset.motion === activeMotion);
+        if (target) target.classList.add("active");
+        startMotionLoop();
+      } else {
+        stopMotionLoop();
+      }
+    }
+
+    motionButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMotion(btn.dataset.motion);
+      });
+    });
+
+    function openHistory() {
+      app.classList.add("history-open");
+    }
+
+    function closeHistory() {
+      app.classList.remove("history-open");
+    }
+
+    historyOpenBtn.addEventListener("click", openHistory);
+    historyCloseBtn.addEventListener("click", closeHistory);
+    closeHistoryFooterBtn.addEventListener("click", closeHistory);
+    historyBackdrop.addEventListener("click", closeHistory);
+
+    function setMetric(el, valueEl, value) {
+      const v = Math.max(0, Math.min(100, Math.round(value)));
+      el.style.width = `${v}%`;
+      valueEl.textContent = `${v} %`;
+    }
+
+    function updateTimestamp() {
+      const now = new Date();
+      timestampValue.textContent = now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function syncPromptPreview() {
+      const value = promptInput.value.trim();
+      promptPreview.textContent = value || "Write any emotional sentence, contradiction,\nscene, memory, weathered feeling, or abstract\natmosphere.";
+    }
+
+    promptInput.addEventListener("input", syncPromptPreview);
+
+    // Click the visible prompt text to edit — focuses the hidden textarea
+    promptPreview.addEventListener("click", () => {
+      promptInput.style.pointerEvents = "auto";
+      promptInput.focus();
+    });
+    promptInput.addEventListener("blur", () => {
+      promptInput.style.pointerEvents = "";
+      syncPromptPreview();
+    });
+
+    async function resolveAssetUrl(path) {
+      if (assetUrlCache.has(path)) return assetUrlCache.get(path);
+
+      // Try XHR blob first (avoids CORS taint on canvas)
+      try {
+        const blobUrl = await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("GET", path, true);
+          xhr.responseType = "blob";
+          xhr.onload = function() {
+            if (xhr.status === 200 || xhr.status === 0) {
+              resolve(URL.createObjectURL(xhr.response));
+            } else {
+              reject(new Error(xhr.status));
+            }
+          };
+          xhr.onerror = () => reject(new Error("XHR fail"));
+          xhr.send();
+        });
+        assetUrlCache.set(path, blobUrl);
+        objectUrlsToRevoke.add(blobUrl);
+        return blobUrl;
+      } catch (e) {
+        // Fallback: use path directly (images may work but canvas export will taint)
+        assetUrlCache.set(path, path);
+        return path;
+      }
+    }
+
+    function clearLayers() {
+      activeSequenceTimers.forEach((timer) => clearInterval(timer));
+      activeSequenceTimers = [];
+      imagePanel.querySelectorAll(".image-layer").forEach((layer) => layer.remove());
+    }
+
+    function parseTokens(text) {
+      return text
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(' ')
+        .filter(Boolean);
+    }
+
+    function analyzePrompt(prompt) {
+      const lower = prompt.toLowerCase();
+      const tokens = parseTokens(prompt);
+      const scores = {};
+      Object.keys(EMOTION_LEXICON).forEach((key) => { scores[key] = 0; });
+
+      Object.entries(EMOTION_LEXICON).forEach(([emotion, words]) => {
+        words.forEach((word) => {
+          if (lower.includes(word)) scores[emotion] += word.includes(' ') ? 2.3 : 1.1;
+        });
+      });
+
+      PHRASE_BONUSES.forEach((item) => {
+        if (lower.includes(item.phrase)) {
+          Object.entries(item.add).forEach(([k, v]) => { scores[k] += v; });
+        }
+      });
+
+      tokens.forEach((token, index) => {
+        const prev = tokens[index - 1] || '';
+        if (INTENSIFIERS.includes(prev)) {
+          Object.entries(EMOTION_LEXICON).forEach(([emotion, words]) => {
+            if (words.includes(token)) scores[emotion] += 1.5;
+          });
+        }
+        if (NEGATIONS.includes(prev)) {
+          Object.entries(EMOTION_LEXICON).forEach(([emotion, words]) => {
+            if (words.includes(token)) scores[emotion] -= 1.0;
+          });
+        }
+      });
+
+      const tokenCount = tokens.length;
+
+      const softness = Math.max(0, Math.min(100, Math.round(
+        18 + scores.tenderness * 7 + scores.intimacy * 4 + scores.calm * 4 +
+        scores.dream * 5 + scores.fragility * 5 + scores.joy * 2 -
+        scores.anger * 4 - scores.anxiety * 2
+      )));
+
+      const tension = Math.max(0, Math.min(100, Math.round(
+        12 + scores.anxiety * 8 + scores.anger * 6 + scores.energy * 3 +
+        scores.fragility * 2 + scores.darkness * 2 - scores.calm * 3 - scores.tenderness * 1
+      )));
+
+      const density = Math.max(0, Math.min(100, Math.round(
+        16 + tokenCount * 1.6 + scores.darkness * 2 + scores.anxiety * 2 +
+        scores.melancholy * 2 + scores.loneliness * 2
+      )));
+
+      const intensity = Math.max(0, Math.min(100, Math.round(
+        22 + scores.joy * 5 + scores.melancholy * 5 + scores.anxiety * 5 +
+        scores.energy * 5 + scores.wonder * 3 + scores.hope * 2 + scores.fragility * 2
+      )));
+
+      let mood = 'neutral';
+      let palette = 'default';
+
+      const dominant = Object.entries(scores)
+        .sort((a, b) => b[1] - a[1])
+        .filter(([, value]) => value > 0)
+        .map(([key]) => key);
+
+      if (dominant.includes('warmth') && dominant.includes('loneliness')) {
+        mood = 'bittersweet'; palette = 'bittersweet';
+      } else if (dominant[0] === 'dream' || dominant[0] === 'surreal') {
+        mood = 'dreamy'; palette = 'dreamy';
+      } else if (dominant[0] === 'warmth' || dominant[0] === 'tenderness') {
+        mood = 'warm'; palette = 'warm';
+      } else if (dominant[0] === 'coldness' || dominant[0] === 'loneliness') {
+        mood = 'distant'; palette = 'cold';
+      } else if (dominant[0] === 'joy') {
+        mood = 'joyful'; palette = 'joy';
+      } else if (dominant[0] === 'melancholy' || dominant[0] === 'longing') {
+        mood = 'bittersweet'; palette = 'bittersweet';
+      }
+
+      return { scores, dominant, intensity, tension, density, softness, mood, palette };
+    }
+
+    function renderSpectrum(palette) {
+      spectrumBar.style.background = SPECTRUMS[palette] || SPECTRUMS.default;
+    }
+
+    async function createLayerElement(item) {
+      if (typeof item === "string") {
+        const img = document.createElement("img");
+        img.className = "image-layer";
+        img.alt = "generated layer";
+        img.src = await resolveAssetUrl(item);
+        img.dataset.mediaType = "image";
+        return img;
+      }
+
+      if (item.type === "sequence") {
+        const img = document.createElement("img");
+        img.className = "image-layer";
+        img.alt = "generated layer";
+        img.src = await resolveAssetUrl(item.frames[0]);
+        img.dataset.mediaType = "sequence";
+        img.dataset.frames = JSON.stringify(item.frames);
+        img.dataset.fps = String(item.fps || 12);
+        return img;
+      }
+
+      if (item.type === "image") {
+        const img = document.createElement("img");
+        img.className = "image-layer";
+        img.alt = "generated layer";
+        img.src = await resolveAssetUrl(item.src);
+        img.dataset.mediaType = "image";
+        return img;
+      }
+
+      const fallback = document.createElement("img");
+      fallback.className = "image-layer";
+      fallback.alt = "generated layer";
+      return fallback;
+    }
+
+    function startSequencePlayback(layer) {
+      if (layer.dataset.mediaType !== "sequence") return;
+
+      const frames = JSON.parse(layer.dataset.frames || "[]");
+      const fps = Number(layer.dataset.fps || 12);
+      if (!frames.length) return;
+
+      let frameIndex = 0;
+      const interval = Math.max(1000 / fps, 40);
+
+      const timer = setInterval(async () => {
+        frameIndex = (frameIndex + 1) % frames.length;
+        try {
+          layer.src = await resolveAssetUrl(frames[frameIndex]);
+        } catch (error) {
+          console.warn("Sequence frame load failed:", error);
+        }
+      }, interval);
+
+      activeSequenceTimers.push(timer);
+    }
+
+   async function buildLayers(seed, analysis) {
+      const BASE = "https://cdn.jsdelivr.net/gh/Hannah-Cho63/image_folder@main";
+      const DOT_BASE = "https://raw.githubusercontent.com/Hannah-Cho63/image_folder/dot";
+
+      const dotFrames = Array.from({ length: 100 }, (_, i) =>
+        `${DOT_BASE}/ball_${String(i).padStart(5, '0')}.png`
+      );
+
+      const files = [
+        `${BASE}/A.png`,
+        `${BASE}/b.png`,
+        `${BASE}/c.png`,
+        `${BASE}/d.png`,
+        `${BASE}/f_.jpg`,
+        `${BASE}/g.png`,
+        `${BASE}/h.png`,
+        `${BASE}/i.png`,
+        `${BASE}/j.png`,
+        `${BASE}/k.png`,
+        `${BASE}/l.png`,
+        `${BASE}/m.png`,
+        `${BASE}/o.png`,
+        `${BASE}/p.png`,
+        `${BASE}/q.png`,
+        `${BASE}/r.png`,
+        `${BASE}/s.png`,
+        `${BASE}/t.png`,
+        `${BASE}/p--.png`,
+        `${BASE}/p-01.png`,
+        `${BASE}/p-02.png`,
+        `${BASE}/p-03.png`,
+        `${BASE}/p-04.png`,
+        `${BASE}/p-05.png`,
+        `${BASE}/p-06.png`,
+        `${BASE}/p-07.png`,
+        `${BASE}/p-08.png`,
+        `${BASE}/p-09.png`,
+        `${BASE}/p-10.png`,
+        `${BASE}/p-11.png`,
+        `${BASE}/p-12.png`,
+        `${BASE}/p-13.png`,
+        `${BASE}/p-14.png`,
+        `${BASE}/p-15.png`,
+        `${BASE}/p--16.png`,
+        `${BASE}/p--17.png`,
+        `${BASE}/p--18.png`,
+        `${BASE}/p--19.png`,
+        `${BASE}/p--20.png`,
+        `${BASE}/p--21.png`,
+        `${BASE}/p--22.png`,
+        `${BASE}/p--23.png`,
+        `${BASE}/p--24.png`,
+        `${BASE}/p--25.png`,
+        `${BASE}/p--26.png`,
+        {
+          type: "sequence",
+          frames: dotFrames,
+          fps: 10
+        }
+      ];
+
+      const layers = [];
+      const layerCount =
+        analysis.density > 76 ? 6 :
+        analysis.density > 58 ? 5 :
+        analysis.density > 40 ? 4 : 3;
+
+      for (let i = 0; i < layerCount; i++) {
+        const item = files[(seed + i) % files.length];
+        const layer = await createLayerElement(item);
+
+        const rotationBase = (((seed * (i + 3)) % 18) - 9);
+        const scaleBase = 1 + i * 0.026;
+        const blurBase = Math.max(0, (analysis.softness / 100) * (i * 0.42));
+        const opacityBase = i === 0 ? 1 : Math.max(0.16, 0.84 - i * 0.13);
+
+        let blend = "normal";
+        if (i > 0) {
+          if (analysis.palette === "dreamy") {
+            blend = ["screen", "overlay", "soft-light", "lighten", "screen"][i - 1] || "overlay";
+          } else if (analysis.palette === "cold") {
+            blend = ["multiply", "overlay", "screen", "difference", "multiply"][i - 1] || "multiply";
+          } else if (analysis.palette === "bittersweet") {
+            blend = ["overlay", "multiply", "screen", "soft-light", "overlay"][i - 1] || "overlay";
+          } else if (analysis.palette === "joy") {
+            blend = ["screen", "overlay", "lighten", "soft-light", "screen"][i - 1] || "screen";
+          } else {
+            blend = ["multiply", "overlay", "screen", "soft-light", "overlay"][i - 1] || "overlay";
+          }
+        }
+
+        layer.style.mixBlendMode = blend;
+        layer.style.setProperty("--layer-opacity", String(opacityBase.toFixed(3)));
+        layer.style.setProperty("--layer-scale", String(scaleBase.toFixed(3)));
+        layer.style.setProperty("--layer-rot", `${rotationBase}deg`);
+        layer.style.setProperty("--layer-blur", `${blurBase.toFixed(2)}px`);
+
+        layers.push(layer);
+      }
+
+      return layers;
+    }
+
+    async function renderComposition(seed, analysis) {
+      clearLayers();
+      placeholder.classList.add("hidden");
+      const layers = await buildLayers(seed, analysis);
+      layers.forEach((layer) => {
+        imagePanel.appendChild(layer);
+        startSequencePlayback(layer);
+      });
+      // If a motion is active, restart the motion loop with fresh phases
+      // for the newly-generated set of layers
+      if (activeMotion) {
+        startMotionLoop();
+      }
+    }
+
+    function pushHistoryEntry(prompt, seed, analysis) {
+      historyStore.unshift({
+        id: String(seed),
+        prompt,
+        mood: analysis.mood,
+        intensity: analysis.intensity,
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        })
+      });
+
+      historyStore = historyStore.slice(0, 20);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      historyBody.innerHTML = "";
+
+      if (!historyStore.length) {
+        const empty = document.createElement("div");
+        empty.className = "history-card";
+        empty.style.cursor = "default";
+        empty.innerHTML = `
+          <div class="history-card-top">
+            <div class="history-card-id">No History</div>
+            <div class="history-card-meta">—</div>
+          </div>
+          <div class="history-card-prompt">Generated results will appear here.</div>
+        `;
+        historyBody.appendChild(empty);
+        return;
+      }
+
+      historyStore.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "history-card";
+        card.innerHTML = `
+          <div class="history-card-top">
+            <div class="history-card-id">#${item.id}</div>
+            <div class="history-card-meta">${item.mood} / ${item.timestamp}</div>
+          </div>
+          <div class="history-card-prompt">${escapeHtml(item.prompt)}</div>
+        `;
+
+        card.addEventListener("click", () => {
+          promptInput.value = item.prompt;
+          syncPromptPreview();
+          closeHistory();
+          runPrompt(item.prompt, false);
+        });
+
+        historyBody.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    async function runPrompt(prompt, rerun = false) {
+      if (!prompt.trim()) return;
+
+      lastPrompt = prompt;
+      if (!rerun) {
+        lastSeed = Math.floor(Math.random() * 900000) + 100000;
+      }
+
+      const analysis = analyzePrompt(prompt);
+
+      moodChip.textContent = analysis.mood;
+      seedValue.textContent = `#${lastSeed}`;
+
+      setMetric(metricIntensity, metricIntensityValue, analysis.intensity);
+      setMetric(metricTension, metricTensionValue, analysis.tension);
+      setMetric(metricDensity, metricDensityValue, analysis.density);
+      setMetric(metricSoftness, metricSoftnessValue, analysis.softness);
+
+      renderSpectrum(analysis.palette);
+      await renderComposition(lastSeed, analysis);
+      updateTimestamp();
+
+      if (!rerun) pushHistoryEntry(prompt, lastSeed, analysis);
+    }
+
+    generateButton.addEventListener("click", () => {
+      runPrompt(promptInput.value);
+    });
+
+    rerunButton.addEventListener("click", () => {
+      if (!lastPrompt.trim()) return;
+      runPrompt(lastPrompt, true);
+    });
+
+    randomButton.addEventListener("click", () => {
+      const random = RANDOM_PROMPTS[Math.floor(Math.random() * RANDOM_PROMPTS.length)];
+      promptInput.value = random;
+      syncPromptPreview();
+      runPrompt(random);
+    });
+
+    promptInput.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        runPrompt(promptInput.value);
+      }
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      historyStore = [];
+      renderHistory();
+    });
+
+    async function waitForImage(img) {
+      if (img.complete && img.naturalWidth > 0) {
+        try {
+          if (img.decode) await img.decode();
+        } catch (e) {}
+        return img;
+      }
+
+      await new Promise((resolve, reject) => {
+        const cleanup = () => {
+          img.onload = null;
+          img.onerror = null;
+        };
+
+        img.onload = async () => {
+          cleanup();
+          try {
+            if (img.decode) await img.decode();
+          } catch (e) {}
+          resolve(img);
+        };
+
+        img.onerror = () => {
+          cleanup();
+          reject(new Error(`Failed to load image: ${img.src}`));
+        };
+      });
+
+      return img;
+    }
+
+    async function exportCurrentComposition(format = "png") {
+      const layers = Array.from(imagePanel.querySelectorAll(".image-layer"));
+      if (!layers.length) {
+        alert("Please generate an output first.");
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      const width = 2000;
+      const height = Math.round(width / 0.685);
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { alert("Canvas context could not be created."); return; }
+
+      if (format === "jpg") {
+        ctx.fillStyle = currentBackground;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      const blendMap = {
+        normal: "source-over", multiply: "multiply", overlay: "overlay",
+        screen: "screen", difference: "difference", "soft-light": "soft-light", lighten: "lighten"
+      };
+
+      // Draw each layer using a fresh Image loaded via blob URL to avoid taint
+      for (const layer of layers) {
+        try {
+          const cleanImg = await loadCleanImage(layer.src);
+          const opacity = Number(layer.style.getPropertyValue("--layer-opacity")) || 1;
+          const scale = Number(layer.style.getPropertyValue("--layer-scale")) || 1;
+          const rotText = layer.style.getPropertyValue("--layer-rot") || "0deg";
+          const blurText = layer.style.getPropertyValue("--layer-blur") || "0px";
+          const rotation = Number(rotText.replace("deg", "")) || 0;
+          const blur = Number(blurText.replace("px", "")) || 0;
+
+          const imgRatio = cleanImg.naturalWidth / cleanImg.naturalHeight;
+          const panelRatio = width / height;
+          let drawW, drawH;
+          if (imgRatio > panelRatio) { drawW = width * scale; drawH = drawW / imgRatio; }
+          else { drawH = height * scale; drawW = drawH * imgRatio; }
+
+          ctx.save();
+          ctx.globalCompositeOperation = blendMap[layer.style.mixBlendMode] || "source-over";
+          ctx.globalAlpha = opacity;
+          if (blur > 0) ctx.filter = `blur(${blur * 1.25}px)`;
+          ctx.translate(width / 2, height / 2);
+          ctx.rotate((rotation * Math.PI) / 180);
+          ctx.drawImage(cleanImg, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.restore();
+        } catch (e) {
+          console.warn("Layer export skipped:", e.message);
+        }
+      }
+
+      // Capture text pattern canvas (same-origin, safe)
+      try {
+        const tpCvs = document.getElementById("textPatternCanvas");
+        if (tpCvs && tpCvs.width > 0 && tpCvs.height > 0) {
+          ctx.drawImage(tpCvs, 0, 0, width, height);
+        }
+      } catch (e) {}
+
+      // Capture motion canvas (same-origin, safe)
+      try {
+        const mCvs = document.getElementById("motionCanvas");
+        if (mCvs && mCvs.classList.contains("active") && mCvs.width > 0) {
+          ctx.drawImage(mCvs, 0, 0, width, height);
+        }
+      } catch (e) {}
+
+      try {
+        const mime = format === "jpg" ? "image/jpeg" : "image/png";
+        const dataUrl = canvas.toDataURL(mime, format === "jpg" ? 0.96 : undefined);
+        const link = document.createElement("a");
+        link.download = `loop_syntax_${lastSeed}.${format === "jpg" ? "jpg" : "png"}`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } catch (e) {
+        alert("Export failed. Try right-clicking the image and saving manually.");
+        console.error("Export error:", e);
+      }
+    }
+
+    // Load image for export — images are already blob URLs from resolveAssetUrl,
+    // so just create a new Image to ensure it's decoded and ready.
+    function loadCleanImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Image load failed: " + src));
+        img.src = src;
+      });
+    }
+
+    exportPngButton.addEventListener("click", async () => {
+      try {
+        await exportCurrentComposition("png");
+      } catch (error) {
+        console.error("PNG export failed:", error);
+        alert(`Export failed: ${error.message || error}`);
+      }
+    });
+
+    exportJpgButton.addEventListener("click", async () => {
+      try {
+        await exportCurrentComposition("jpg");
+      } catch (error) {
+        console.error("JPG export failed:", error);
+        alert(`Export failed: ${error.message || error}`);
+      }
+    });
+
+    updateTimestamp();
+    renderSpectrum("default");
+    renderHistory();
+    setAppBackground(currentBackground);
+    syncPromptPreview();
+
+    // Brand title fit: scale text to exactly match sidebar/divider width.
+    // Runs once after fonts load. No resize loop — uses transform only.
+    (function fitBrandOnce() {
+      const brand = document.querySelector(".brand");
+      const divider = document.querySelector(".divider");
+      if (!brand || !divider) return;
+      function doFit() {
+        brand.style.transform = "scaleX(1)";
+        const targetW = divider.offsetWidth;
+        const textW = brand.offsetWidth;
+        if (textW > 0 && targetW > 0) {
+          brand.style.transform = `scaleX(${(targetW / textW).toFixed(4)})`;
+        }
+      }
+      // Run after fonts ready
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => setTimeout(doFit, 50));
+      } else {
+        setTimeout(doFit, 200);
+      }
+      // Also on resize (debounced, no DOM measurement loop)
+      let brandTimer;
+      window.addEventListener("resize", () => {
+        clearTimeout(brandTimer);
+        brandTimer = setTimeout(doFit, 150);
+      });
+    })();
+
+    window.addEventListener("beforeunload", () => {
+      objectUrlsToRevoke.forEach((url) => URL.revokeObjectURL(url));
+    });
+
+    /* ================================================================
+       TEXT PATTERN ENGINE — spacetypegenerator-inspired field system.
+       Text copies are laid out on a grid that undulates as a continuous
+       wave field. Each cell wobbles, scales, rotates based on its
+       grid position + time, creating a flowing typographic textile.
+       Color: user-pick or RANDOM (per-particle hue cycling).
+       ================================================================ */
+    const tpCanvas = document.getElementById("textPatternCanvas");
+    const tpCtx = tpCanvas.getContext("2d");
+    const tpInput = document.getElementById("textPatternInput");
+    const tpSubmitBtn = document.getElementById("textPatternSubmit");
+    const tpPlayBtn = document.getElementById("tpPlayBtn");
+    const tpDeleteBtn = document.getElementById("tpDeleteBtn");
+    const tpColorSwatch = document.getElementById("tpColorSwatch");
+    const tpColorPicker = document.getElementById("tpColorPicker");
+    const tpColorRandomBtn = document.getElementById("tpColorRandomBtn");
+
+    let tpText = "";
+    let tpRunning = false;
+    let tpFrame = null;
+    let tpStartTime = 0;
+    let tpColor = "#000000";
+    let tpRandomColor = false;
+    let tpMode = "field"; // "field" | "spiral" | "morph"
+    let tpSizeMul = 1.0; // 0.3 .. 2.0
+    let tpWeight = 500;  // 100 .. 900
+    let tpMouseX = -9999;
+    let tpMouseY = -9999;
+
+    // Grid config
+    const TP_COLS = 12;
+    const TP_ROWS = 18;
+
+    // Mode buttons
+    const tpModeButtons = document.querySelectorAll(".tp-mode-btn");
+    tpModeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        tpMode = btn.dataset.tpMode;
+        tpModeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    // Color controls
+    tpColorSwatch.addEventListener("click", () => tpColorPicker.click());
+    tpColorPicker.addEventListener("input", (e) => {
+      tpColor = e.target.value;
+      tpColorSwatch.style.background = tpColor;
+      tpRandomColor = false;
+      tpColorRandomBtn.classList.remove("active");
+    });
+    tpColorRandomBtn.addEventListener("click", () => {
+      tpRandomColor = !tpRandomColor;
+      tpColorRandomBtn.classList.toggle("active", tpRandomColor);
+    });
+
+    // Size & Weight sliders
+    const tpSizeSlider = document.getElementById("tpSizeSlider");
+    const tpSizeValueEl = document.getElementById("tpSizeValue");
+    const tpWeightSlider = document.getElementById("tpWeightSlider");
+    const tpWeightValueEl = document.getElementById("tpWeightValue");
+
+    tpSizeSlider.addEventListener("input", () => {
+      tpSizeMul = parseInt(tpSizeSlider.value) / 100;
+      tpSizeValueEl.textContent = tpSizeSlider.value;
+    });
+    tpWeightSlider.addEventListener("input", () => {
+      tpWeight = parseInt(tpWeightSlider.value);
+      tpWeightValueEl.textContent = tpWeightSlider.value;
+    });
+
+    // Mouse tracking for interactive repulsion field
+    imagePanel.addEventListener("mousemove", (e) => {
+      const rect = imagePanel.getBoundingClientRect();
+      tpMouseX = e.clientX - rect.left;
+      tpMouseY = e.clientY - rect.top;
+    });
+    imagePanel.addEventListener("mouseleave", () => {
+      tpMouseX = -9999;
+      tpMouseY = -9999;
+    });
+
+    function tpResize() {
+      const rect = imagePanel.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      tpCanvas.width = rect.width * dpr;
+      tpCanvas.height = rect.height * dpr;
+      tpCanvas.style.width = rect.width + "px";
+      tpCanvas.style.height = rect.height + "px";
+      tpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // HSL helper for random color mode
+    function hsl(h, s, l, a) {
+      return `hsla(${h % 360}, ${s}%, ${l}%, ${a})`;
+    }
+
+    function tpGetColor(col, row, t, opacity) {
+      if (tpRandomColor) {
+        const hue = (col * 29 + row * 47 + t * 35) % 360;
+        const sat = 65 + Math.sin(t + col) * 20;
+        const lit = 55 + Math.sin(t * 0.5 + row * 0.3) * 15;
+        return `hsla(${hue}, ${sat}%, ${lit}%, ${opacity})`;
+      }
+      return tpColor;
+    }
+
+    // ---- MODE 1: FIELD — grid-based wave field ----
+    function tpDrawField(t, w, h) {
+      const cellW = w / TP_COLS;
+      const cellH = h / TP_ROWS;
+      for (let row = 0; row < TP_ROWS; row++) {
+        for (let col = 0; col < TP_COLS; col++) {
+          const cx = (col + 0.5) * cellW;
+          const cy = (row + 0.5) * cellH;
+          const wave1 = Math.sin(col * 0.45 + row * 0.35 + t * 1.1) * 0.7;
+          const wave2 = Math.sin(col * 0.8 - t * 0.9 + row * 0.12) * 0.5;
+          const wave3 = Math.cos(row * 0.6 + t * 1.3 + col * 0.15) * 0.4;
+          const wave4 = Math.sin(col * 1.5 + row * 1.2 + t * 3.8) * 0.25;
+          const waveVal = wave1 + wave2 + wave3 + wave4;
+          const displaceX = waveVal * cellW * 0.35 + Math.sin(t * 0.7 + row * 0.3) * 3;
+          const displaceY = (wave1 - wave3) * cellH * 0.3 + Math.cos(t * 0.6 + col * 0.4) * 2;
+          let mouseForceX = 0, mouseForceY = 0;
+          const mdx = cx - tpMouseX, mdy = cy - tpMouseY;
+          const mDist = Math.sqrt(mdx * mdx + mdy * mdy);
+          const mouseRadius = Math.max(w, h) * 0.18;
+          if (mDist < mouseRadius && mDist > 0.1) {
+            const str = Math.pow(1 - mDist / mouseRadius, 2) * 40;
+            mouseForceX = (mdx / mDist) * str;
+            mouseForceY = (mdy / mDist) * str;
+          }
+          const px = cx + displaceX + mouseForceX;
+          const py = cy + displaceY + mouseForceY;
+          const rot = waveVal * 22 + Math.sin(t * 0.5 + col * 0.6 + row * 0.3) * 8;
+          const scale = (0.55 + (wave1 + 1) * 0.25) * (1 + Math.sin(t * 1.4 + col * 0.7 + row * 0.5) * 0.12);
+          const fontSize = cellH * 0.42 * scale;
+          const dcx = (cx / w - 0.5) * 2, dcy = (cy / h - 0.5) * 2;
+          const edgeFade = 1 - Math.max(0, Math.sqrt(dcx * dcx + dcy * dcy) - 0.7) * 2.5;
+          const flicker = 0.65 + wave2 * 0.25 + wave4 * 0.15;
+          const grainSeed = Math.sin(col * 13.7 + row * 7.3 + t * 2.1);
+          const grain = grainSeed > 0.4 ? 1 : (grainSeed > -0.1 ? 0.5 : 0.15);
+          const opacity = Math.max(0.03, Math.min(1, flicker * edgeFade * grain));
+          const fillColor = tpGetColor(col, row, t, opacity);
+          tpCtx.save();
+          tpCtx.translate(((px % w) + w) % w, ((py % h) + h) % h);
+          tpCtx.rotate(rot * Math.PI / 180);
+          tpCtx.globalAlpha = tpRandomColor ? 1 : opacity;
+          tpCtx.font = `${tpWeight} ${(fontSize * tpSizeMul).toFixed(1)}px "PPModelMono", monospace`;
+          tpCtx.fillStyle = fillColor;
+          tpCtx.textAlign = "center";
+          tpCtx.textBaseline = "middle";
+          if (grain < 0.3 && tpText.length > 2) {
+            const fi = Math.floor(Math.abs(grainSeed * 5)) % tpText.length;
+            const fl = 1 + Math.floor(Math.abs(grainSeed * 3)) % Math.max(1, tpText.length - 1);
+            tpCtx.fillText(tpText.substr(fi, fl), 0, 0);
+          } else {
+            tpCtx.fillText(tpText, 0, 0);
+          }
+          tpCtx.restore();
+        }
+      }
+    }
+
+    // ---- MODE 2: SPIRAL — text orbits in concentric spiral rings ----
+    function tpDrawSpiral(t, w, h) {
+      const cx = w / 2, cy = h / 2;
+      const maxR = Math.min(w, h) * 0.48;
+      const totalItems = 90;
+      const turns = 4.5;
+      for (let i = 0; i < totalItems; i++) {
+        const ratio = i / totalItems; // 0..1
+        // Spiral radius grows with ratio
+        const r = 12 + ratio * maxR;
+        // Angle: turns around + time rotation
+        const baseAngle = ratio * turns * Math.PI * 2;
+        // Speed: inner items orbit faster
+        const speed = (1 - ratio * 0.5) * 0.6;
+        const angle = baseAngle + t * speed;
+        // Wobble: each item oscillates in/out
+        const wobbleR = Math.sin(t * 2.2 + i * 0.7) * 8 * ratio;
+        const wobbleAngle = Math.sin(t * 1.5 + i * 1.1) * 0.08;
+        const finalR = r + wobbleR;
+        const finalAngle = angle + wobbleAngle;
+        const px = cx + Math.cos(finalAngle) * finalR;
+        const py = cy + Math.sin(finalAngle) * finalR;
+        // Rotation: text faces along the spiral tangent + oscillation
+        const tangent = finalAngle + Math.PI / 2;
+        const rotOsc = Math.sin(t * 3 + i * 0.5) * 15;
+        const rot = tangent + rotOsc * Math.PI / 180;
+        // Scale: pulses, larger toward outside
+        const baseScale = 0.4 + ratio * 0.8;
+        const pulse = 1 + Math.sin(t * 1.8 + i * 0.9) * 0.15;
+        const scale = baseScale * pulse;
+        const fontSize = 9 * scale;
+        // Opacity: center items brighter, edge fade
+        const distFromCenter = finalR / maxR;
+        const opacity = Math.max(0.08, (1 - distFromCenter * 0.5) * (0.5 + Math.sin(t + i * 0.4) * 0.3));
+        // Mouse repulsion
+        const mdx = px - tpMouseX, mdy = py - tpMouseY;
+        const mDist = Math.sqrt(mdx * mdx + mdy * mdy);
+        let mx = 0, my = 0;
+        if (mDist < 80 && mDist > 0.1) {
+          const str = Math.pow(1 - mDist / 80, 2) * 30;
+          mx = (mdx / mDist) * str;
+          my = (mdy / mDist) * str;
+        }
+        const fillColor = tpGetColor(i % TP_COLS, Math.floor(i / TP_COLS), t, opacity);
+        tpCtx.save();
+        tpCtx.translate(px + mx, py + my);
+        tpCtx.rotate(rot);
+        tpCtx.globalAlpha = tpRandomColor ? 1 : opacity;
+        tpCtx.font = `${tpWeight} ${(fontSize * tpSizeMul).toFixed(1)}px "PPModelMono", monospace`;
+        tpCtx.fillStyle = fillColor;
+        tpCtx.textAlign = "center";
+        tpCtx.textBaseline = "middle";
+        tpCtx.fillText(tpText, 0, 0);
+        tpCtx.restore();
+      }
+    }
+
+    // ---- MODE 3: MORPH — text characters scatter/reassemble ----
+    // Each character of the text has a "home" position (forming the
+    // word in large type) and an "exploded" position. They oscillate
+    // between the two states, creating a morphing/breathing effect.
+    function tpDrawMorph(t, w, h) {
+      const textLen = tpText.length;
+      if (!textLen) return;
+      // Measure character width for home positions
+      tpCtx.font = `${tpWeight} ${(Math.min(w / textLen * 1.2, h * 0.18) * tpSizeMul).toFixed(0)}px "PPModelMono", monospace`;
+      const charW = tpCtx.measureText("M").width;
+      const bigFontSize = Math.min(w / textLen * 1.2, h * 0.18) * tpSizeMul;
+      // Home positions: characters forming the word, centered
+      const totalW = charW * textLen;
+      const startX = (w - totalW) / 2 + charW / 2;
+      const homeY = h / 2;
+      // Repeat the text across many copies for density
+      const copies = 8;
+      const totalChars = textLen * copies;
+      for (let c = 0; c < totalChars; c++) {
+        const charIndex = c % textLen;
+        const copyIndex = Math.floor(c / textLen);
+        const char = tpText[charIndex];
+        // Home position (where the char sits when assembled)
+        const homeX = startX + charIndex * charW;
+        // Exploded position (scattered)
+        const seed = Math.sin(c * 7.1 + 3.7) * 10000;
+        const explodedX = ((seed % w) + w) % w;
+        const seed2 = Math.sin(c * 13.3 + 5.1) * 10000;
+        const explodedY = ((seed2 % h) + h) % h;
+        // Morphing: oscillate between home (0) and exploded (1)
+        // Each copy has a different phase
+        const morphPhase = copyIndex * 0.8 + charIndex * 0.3;
+        // morphT: 0 = assembled, 1 = scattered
+        const morphWave = Math.sin(t * 0.6 + morphPhase);
+        const morphT = 0.5 + morphWave * 0.5; // 0..1
+        // Ease morphT for smoother transitions
+        const easedMT = morphT * morphT * (3 - 2 * morphT);
+        // Interpolate position
+        let px, py;
+        if (copyIndex === 0) {
+          // First copy always goes to home position
+          px = homeX + (explodedX - homeX) * easedMT * 0.3;
+          py = homeY + (explodedY - homeY) * easedMT * 0.3;
+        } else {
+          px = homeX + (explodedX - homeX) * easedMT;
+          py = homeY + (explodedY - homeY) * easedMT;
+        }
+        // Add micro-drift
+        px += Math.sin(t * 2.1 + c * 0.6) * 4 * easedMT;
+        py += Math.cos(t * 1.7 + c * 0.8) * 3 * easedMT;
+        // Rotation: spins when scattered, upright when assembled
+        const rot = easedMT * (Math.sin(t * 1.2 + c * 0.9) * 180);
+        // Scale: big when assembled (copy 0), small when scattered
+        const homeScale = copyIndex === 0 ? 1.0 : 0.35 + (1 - easedMT) * 0.65;
+        const fontSize = (copyIndex === 0 ? bigFontSize : bigFontSize * 0.4) * homeScale;
+        // Opacity: first copy is solid, others fade
+        const baseOp = copyIndex === 0 ? 0.9 : 0.15 + (1 - easedMT) * 0.4;
+        const flickOp = 1 + Math.sin(t * 4 + c * 2.3) * 0.1;
+        const opacity = Math.max(0.05, Math.min(1, baseOp * flickOp));
+        // Mouse
+        const mdx = px - tpMouseX, mdy = py - tpMouseY;
+        const mDist = Math.sqrt(mdx * mdx + mdy * mdy);
+        let mx = 0, my = 0;
+        if (mDist < 100 && mDist > 0.1) {
+          const str = Math.pow(1 - mDist / 100, 2) * 50;
+          mx = (mdx / mDist) * str; my = (mdy / mDist) * str;
+        }
+        const fillColor = tpGetColor(charIndex, copyIndex, t, opacity);
+        tpCtx.save();
+        tpCtx.translate(px + mx, py + my);
+        tpCtx.rotate(rot * Math.PI / 180);
+        tpCtx.globalAlpha = tpRandomColor ? 1 : opacity;
+        tpCtx.font = `${tpWeight} ${Math.max(5, fontSize * tpSizeMul).toFixed(1)}px "PPModelMono", monospace`;
+        tpCtx.fillStyle = fillColor;
+        tpCtx.textAlign = "center";
+        tpCtx.textBaseline = "middle";
+        tpCtx.fillText(char, 0, 0);
+        tpCtx.restore();
+      }
+    }
+
+    function tpDraw(elapsed) {
+      const rect = imagePanel.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      tpCtx.clearRect(0, 0, w, h);
+      if (!tpText) return;
+      const t = elapsed * 0.001;
+      if (tpMode === "field") tpDrawField(t, w, h);
+      else if (tpMode === "spiral") tpDrawSpiral(t, w, h);
+      else if (tpMode === "morph") tpDrawMorph(t, w, h);
+    }
+
+    function tpTick(timestamp) {
+      if (!tpStartTime) tpStartTime = timestamp;
+      const elapsed = timestamp - tpStartTime;
+      tpDraw(elapsed);
+      tpFrame = requestAnimationFrame(tpTick);
+    }
+
+    function tpStart() {
+      if (tpRunning) return;
+      if (!tpText) return;
+      tpRunning = true;
+      tpResize();
+      tpPlayBtn.classList.add("active");
+      tpFrame = requestAnimationFrame(tpTick);
+    }
+
+    function tpStop() {
+      tpRunning = false;
+      tpPlayBtn.classList.remove("active");
+      if (tpFrame) {
+        cancelAnimationFrame(tpFrame);
+        tpFrame = null;
+      }
+    }
+
+    function tpDelete() {
+      tpStop();
+      tpText = "";
+      tpInput.value = "";
+      tpStartTime = 0;
+      tpCtx.clearRect(0, 0, tpCanvas.width, tpCanvas.height);
+    }
+
+    function tpApplyText() {
+      const val = tpInput.value.trim();
+      if (!val) return;
+      tpText = val;
+      if (tpRunning) {
+        tpResize();
+      } else {
+        tpStart();
+      }
+    }
+
+    tpSubmitBtn.addEventListener("click", tpApplyText);
+    tpInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") tpApplyText();
+    });
+    tpPlayBtn.addEventListener("click", () => {
+      if (tpRunning) return;
+      if (!tpText && tpInput.value.trim()) tpText = tpInput.value.trim();
+      tpStart();
+    });
+    tpDeleteBtn.addEventListener("click", tpDelete);
+
+    window.addEventListener("resize", () => {
+      if (tpRunning) tpResize();
+    });
+
+  </script>
+</body>
+</html>
